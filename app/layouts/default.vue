@@ -2,8 +2,12 @@
 const { refresh } = useVault()
 
 useGlobalHotkeys()
-
 onMounted(refresh)
+
+onMounted(() => {
+  const tabs = useTabsStore()
+  tabs.reset()
+})
 </script>
 
 <template>

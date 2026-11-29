@@ -9,6 +9,18 @@ export default defineNuxtConfig({
   nitro: { preset: 'static' },
   devtools: { enabled: true },
   vite: {
-    plugins: [tailwindcss()]
+    plugins: [tailwindcss()],
+    optimizeDeps: {
+      include: [
+        '@codemirror/language',
+        '@codemirror/state',
+        '@codemirror/view',
+        '@codemirror/autocomplete',
+        '@codemirror/lang-markdown',
+        '@codemirror/language-data',
+        '@lezer/highlight',
+        'codemirror',
+      ],
+    },
   }
 })
