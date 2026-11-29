@@ -17,7 +17,7 @@
       let
         pkgs = nixpkgs.legacyPackages.${system};
 
-        version = "1.5.0";
+        version = "1.5.1";
         debFileName = "penna-${version}-linux-x86_64.deb";
 
         releaseHash = "sha256-RnB9W7IuFtD3MzMQtJJn6fy/GehcmcnGqU6lvGlBI3I=";

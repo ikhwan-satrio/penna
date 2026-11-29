@@ -15,4 +15,5 @@ import { appHotkeys } from "~/lib/hotkeys"
   <Toaster />
   <NuxtRouteAnnouncer />
   <AppConfirmDialog />
+  <AppRenameDialog />
 </template>

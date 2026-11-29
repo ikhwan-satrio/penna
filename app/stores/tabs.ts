@@ -236,9 +236,10 @@ export const useTabsStore = defineStore("tabs", () => {
     persistToStorage()
   }
 
-  async function closeAllTabs() {
+  async function closeAllTabs(): Promise<boolean> {
     const candidates = tabs.value.filter((tab) => !tab.isPinned)
     const idsToKeep = new Set<string>()
+    let cancelledByUser = false
 
     for (const tab of candidates) {
       if (tab.isDirty && import.meta.client) {
@@ -253,6 +254,7 @@ export const useTabsStore = defineStore("tabs", () => {
         )
 
         if (!confirmed) {
+          cancelledByUser = true
           idsToKeep.add(tab.id)
         }
       }
@@ -266,6 +268,8 @@ export const useTabsStore = defineStore("tabs", () => {
     pruneSaveHandlers()
     syncUrlQuery()
     persistToStorage()
+
+    return !cancelledByUser
   }
 
   function setDirty(tabId: string, dirty: boolean) {
