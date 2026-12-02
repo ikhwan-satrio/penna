@@ -1,27 +1,19 @@
 <script setup lang="ts">
-import { resolveComponent } from "vue"
 import { invoke } from "@tauri-apps/api/core"
 import {
   ChevronRight,
   FileText,
   Folder,
+  FolderOpen,
   MoreHorizontal,
   Pencil,
   Trash2,
 } from "@lucide/vue"
 import type { FileEntry } from "~/types/vault"
 
-defineOptions({ name: "AppFileTree" })
-
-withDefaults(
-  defineProps<{
-    entries: FileEntry[]
-    nested?: boolean
-  }>(),
-  {
-    nested: false,
-  },
-)
+const props = defineProps<{
+  entries: FileEntry[]
+}>()
 
 const emit = defineEmits<{
   open: [entry: FileEntry]
@@ -34,11 +26,45 @@ const tabsStore = useTabsStore()
 const dialogStore = useDialogStore()
 const renameDialog = useRenameDialogStore()
 const { refresh } = useVault()
+const collapsed = ref<Set<string>>(new Set())
 
-const SidebarMenu = resolveComponent("UiSidebarMenu")
-const SidebarMenuItem = resolveComponent("UiSidebarMenuItem")
-const SidebarMenuSub = resolveComponent("UiSidebarMenuSub")
-const SidebarMenuSubItem = resolveComponent("UiSidebarMenuSubItem")
+interface FlatEntry {
+  entry: FileEntry
+  depth: number
+}
+
+const rows = computed(() => {
+  const result: FlatEntry[] = []
+
+  function walk(entries: FileEntry[], depth: number) {
+    for (const entry of entries) {
+      result.push({ entry, depth })
+
+      if (entry.is_dir && !collapsed.value.has(entry.path)) {
+        walk(entry.children ?? [], depth + 1)
+      }
+    }
+  }
+
+  walk(props.entries, 0)
+  return result
+})
+
+function isExpanded(entry: FileEntry) {
+  return !collapsed.value.has(entry.path)
+}
+
+function toggleFolder(entry: FileEntry) {
+  const next = new Set(collapsed.value)
+
+  if (next.has(entry.path)) {
+    next.delete(entry.path)
+  } else {
+    next.add(entry.path)
+  }
+
+  collapsed.value = next
+}
 
 function handleOpenRename(entry: FileEntry) {
   renameDialog.open(entry, async (payload) => {
@@ -61,10 +87,7 @@ async function handleDelete(entry: FileEntry) {
 
   if (!confirmed) return
 
-  await invoke("delete_file", {
-    relativePath: entry.path,
-  })
-
+  await invoke("delete_file", { relativePath: entry.path })
   emit("delete", entry)
   emit("mutated")
   await refresh()
@@ -72,54 +95,71 @@ async function handleDelete(entry: FileEntry) {
 </script>
 
 <template>
-  <component :is="nested ? SidebarMenuSub : SidebarMenu">
-    <component :is="nested ? SidebarMenuSubItem : SidebarMenuItem" v-for="entry in entries" :key="entry.path">
-      <UiCollapsible v-if="entry.is_dir" :default-open="true">
-        <UiCollapsibleTrigger as-child>
-          <UiSidebarMenuButton :tooltip="entry.name" class="[&[data-state=open]>svg]:rotate-90">
-            <ChevronRight class="transition-transform" />
-            <Folder />
-            <span class="truncate">{{ entry.name }}</span>
-          </UiSidebarMenuButton>
-        </UiCollapsibleTrigger>
-
-        <UiCollapsibleContent>
-          <AppFileTree :entries="entry.children ?? []" nested @open="emit('open', $event)"
-            @rename="emit('rename', $event)" @delete="emit('delete', $event)" @mutated="emit('mutated')" />
-        </UiCollapsibleContent>
-      </UiCollapsible>
+  <UiSidebarMenu>
+    <UiSidebarMenuItem v-for="row in rows" :key="row.entry.path">
+      <UiSidebarMenuButton
+        v-if="row.entry.is_dir"
+        :tooltip="row.entry.name"
+        @click="toggleFolder(row.entry)"
+      >
+        <span
+          class="shrink-0"
+          :style="{ width: `${row.depth * 12}px` }"
+        />
+        <ChevronRight
+          class="size-4 shrink-0 transition-transform"
+          :class="{ 'rotate-90': isExpanded(row.entry) }"
+        />
+        <FolderOpen v-if="isExpanded(row.entry)" class="size-4 shrink-0" />
+        <Folder v-else class="size-4 shrink-0" />
+        <span class="truncate">{{ row.entry.name }}</span>
+      </UiSidebarMenuButton>
 
       <div v-else class="group/item flex w-full items-center gap-1">
-        <UiSidebarMenuButton class="min-w-0 flex-1" :is-active="tabsStore.activeTabId === entry.path"
-          :tooltip="entry.name" @click="emit('open', entry)">
-          <FileText />
-          <span class="truncate">{{ entry.name }}</span>
+        <UiSidebarMenuButton
+          class="min-w-0 flex-1"
+          :is-active="tabsStore.activeTabId === row.entry.path"
+          :tooltip="row.entry.name"
+          @click="emit('open', row.entry)"
+        >
+          <span
+            class="shrink-0"
+            :style="{ width: `${row.depth * 12}px` }"
+          />
+          <FileText class="size-4 shrink-0" />
+          <span class="truncate">{{ row.entry.name }}</span>
         </UiSidebarMenuButton>
 
         <UiDropdownMenu>
           <UiDropdownMenuTrigger as-child>
-            <button type="button"
+            <button
+              type="button"
               class="text-muted-foreground hover:bg-accent hover:text-foreground inline-flex h-6 w-6 shrink-0 items-center justify-center rounded-md opacity-75 transition-opacity group-hover/item:opacity-100"
-              :aria-label="`Actions for ${entry.name}`" @click.stop>
-              <MoreHorizontal class="h-3.5 w-3.5" />
+              :aria-label="`Actions for ${row.entry.name}`"
+              @click.stop
+            >
+              <MoreHorizontal class="size-3.5" />
             </button>
           </UiDropdownMenuTrigger>
 
           <UiDropdownMenuContent align="end" class="w-40">
-            <UiDropdownMenuItem @select="handleOpenRename(entry)">
-              <Pencil class="mr-2 h-3.5 w-3.5" />
+            <UiDropdownMenuItem @select="handleOpenRename(row.entry)">
+              <Pencil class="mr-2 size-3.5" />
               <span>Rename</span>
             </UiDropdownMenuItem>
 
             <UiDropdownMenuSeparator />
 
-            <UiDropdownMenuItem class="text-destructive focus:text-destructive" @select="handleDelete(entry)">
-              <Trash2 class="mr-2 h-3.5 w-3.5" />
+            <UiDropdownMenuItem
+              class="text-destructive focus:text-destructive"
+              @select="handleDelete(row.entry)"
+            >
+              <Trash2 class="mr-2 size-3.5" />
               <span>Delete</span>
             </UiDropdownMenuItem>
           </UiDropdownMenuContent>
         </UiDropdownMenu>
       </div>
-    </component>
-  </component>
+    </UiSidebarMenuItem>
+  </UiSidebarMenu>
 </template>

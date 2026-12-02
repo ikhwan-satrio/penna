@@ -20,23 +20,10 @@ function subtitleFor(path: string): string {
     .join(" / ")
 }
 
-function flattenFileEntries(entries: unknown): FileEntry[] {
-  if (!Array.isArray(entries)) return []
-
-  const result: FileEntry[] = []
-  for (const raw of entries) {
-    if (!raw || typeof raw !== "object") continue
-    const entry = raw as FileEntry & { children?: unknown }
-
-    if (!entry.is_dir && entry.path) {
-      result.push(entry)
-    }
-
-    if (Array.isArray(entry.children) && entry.children.length > 0) {
-      result.push(...flattenFileEntries(entry.children))
-    }
-  }
-  return result
+function flattenFileEntries(entries: FileEntry[]): FileEntry[] {
+  return entries.flatMap((entry) =>
+    entry.is_dir ? flattenFileEntries(entry.children ?? []) : [entry],
+  )
 }
 
 export function useNoteActions() {
@@ -78,9 +65,7 @@ export function useNoteActions() {
       return
     }
 
-    const rawSource = vault.fileTree.value
-
-    const files = flattenFileEntries(rawSource)
+    const files = flattenFileEntries(vault.fileTree.value)
 
     const fileContents = await Promise.all(
       files.map(async (file) => {
@@ -113,7 +98,6 @@ export function useNoteActions() {
             const lineText = lines[i] ?? ""
             const lowerLine = lineText.toLowerCase()
 
-            // Cocokkan semua kata yang diketik (multi-word search)
             const isMatch = terms.every((term) => lowerLine.includes(term))
             if (!isMatch) continue
 
@@ -126,7 +110,6 @@ export function useNoteActions() {
               meta: {
                 entry: file,
                 line: i + 1,
-                query: rawQuery.trim(),
               },
             })
 
@@ -138,19 +121,9 @@ export function useNoteActions() {
       },
       async onSelect(item) {
         const entry = item.meta?.entry as FileEntry | undefined
-        const line = item.meta?.line as number | undefined
         if (!entry) return
 
         await openNote(entry)
-
-        // Opsional: kirim event / simpan target baris ke workspaceStore agar editor auto-scroll ke baris tersebut
-        if (line) {
-          window.dispatchEvent(
-            new CustomEvent("note:goto-line", {
-              detail: { filePath: entry.path, line, query: item.meta?.query },
-            })
-          )
-        }
       },
     })
   }
@@ -161,9 +134,7 @@ export function useNoteActions() {
       return
     }
 
-    const rawSource = vault.fileTree.value
-
-    const files = flattenFileEntries(rawSource)
+    const files = flattenFileEntries(vault.fileTree.value)
 
     const items: SearchItem[] = files.map((file) => ({
       id: file.path,
@@ -187,7 +158,6 @@ export function useNoteActions() {
     })
   }
 
-  // ... method lain di useNoteActions() tetap sama ...
   async function openVault() {
     const previous = vault.vaultPath.value
     await vault.chooseVault()

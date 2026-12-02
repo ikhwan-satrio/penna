@@ -24,6 +24,10 @@ export function useGlobalHotkeys() {
       callback: () => void actions.searchFile(),
     },
     {
+      hotkey: appHotkeys["search.word"],
+      callback: () => void actions.grepNotes(),
+    },
+    {
       hotkey: appHotkeys["vault.open"],
       callback: () => void actions.openVault(),
     },

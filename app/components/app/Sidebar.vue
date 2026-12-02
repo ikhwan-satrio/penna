@@ -9,7 +9,6 @@ import {
 } from "@lucide/vue"
 import type { FileEntry } from "~/types/vault"
 
-const tabsStore = useTabsStore()
 const { vaultPath, vaultName, fileTree, loading, error, noteCount } = useVault()
 const { openVault, refreshVault, openNote, newNote, openSettings } =
   useNoteActions()
@@ -45,42 +44,26 @@ function onOpen(entry: FileEntry) {
     <UiSidebarHeader>
       <UiSidebarMenu>
         <UiSidebarMenuItem>
-          <UiSidebarMenuButton
-            size="lg"
-            tooltip="Open vault"
-            @click="openVault"
-          >
+          <UiSidebarMenuButton size="lg" tooltip="Open vault" @click="openVault">
             <div
-              class="bg-primary text-primary-foreground flex aspect-square size-8 shrink-0 items-center justify-center rounded-lg"
-            >
+              class="bg-primary text-primary-foreground flex aspect-square size-8 shrink-0 items-center justify-center rounded-lg">
               <Feather class="size-4" />
             </div>
-            <div
-              class="grid flex-1 text-left text-sm leading-tight group-data-[collapsible=icon]:hidden"
-            >
+            <div class="grid flex-1 text-left text-sm leading-tight group-data-[collapsible=icon]:hidden">
               <span class="truncate font-semibold">penna</span>
               <span class="text-muted-foreground truncate text-xs">
                 {{ vaultName ?? "No vault open" }}
               </span>
             </div>
-            <FolderOpen
-              class="ml-auto size-4 group-data-[collapsible=icon]:hidden"
-            />
+            <FolderOpen class="ml-auto size-4 group-data-[collapsible=icon]:hidden" />
           </UiSidebarMenuButton>
         </UiSidebarMenuItem>
       </UiSidebarMenu>
 
       <div class="group-data-[collapsible=icon]:hidden">
         <div class="relative">
-          <Search
-            class="text-muted-foreground pointer-events-none absolute top-1/2 left-2 size-4 -translate-y-1/2"
-          />
-          <UiInput
-            v-model="search"
-            placeholder="Search notes..."
-            class="h-8 pl-8"
-            :disabled="!vaultPath"
-          />
+          <Search class="text-muted-foreground pointer-events-none absolute top-1/2 left-2 size-4 -translate-y-1/2" />
+          <UiInput v-model="search" placeholder="Search notes..." class="h-8 pl-8" :disabled="!vaultPath" />
         </div>
       </div>
     </UiSidebarHeader>
@@ -91,36 +74,20 @@ function onOpen(entry: FileEntry) {
       <UiSidebarGroup>
         <UiSidebarGroupLabel class="justify-between">
           <span>Notes</span>
-          <span
-            v-if="vaultPath"
-            class="text-muted-foreground/80 font-normal tabular-nums group-data-[collapsible=icon]:hidden"
-          >
+          <span v-if="vaultPath"
+            class="text-muted-foreground/80 font-normal tabular-nums group-data-[collapsible=icon]:hidden">
             {{ noteCount }}
           </span>
         </UiSidebarGroupLabel>
 
         <UiSidebarGroupContent>
-          <AppFileTree
-            v-if="filteredTree.length"
-            :entries="filteredTree"
-            @open="onOpen"
-          />
+          <AppFileTree v-if="filteredTree.length" :entries="filteredTree" @open="onOpen" />
 
-          <div
-            v-else-if="loading"
-            class="space-y-2 px-2 py-1 group-data-[collapsible=icon]:hidden"
-          >
-            <div
-              v-for="index in 5"
-              :key="index"
-              class="bg-sidebar-accent h-6 animate-pulse rounded-md"
-            />
+          <div v-else-if="loading" class="space-y-2 px-2 py-1 group-data-[collapsible=icon]:hidden">
+            <div v-for="index in 5" :key="index" class="bg-sidebar-accent h-6 animate-pulse rounded-md" />
           </div>
 
-          <p
-            v-else
-            class="text-muted-foreground px-2 py-6 text-center text-xs group-data-[collapsible=icon]:hidden"
-          >
+          <p v-else class="text-muted-foreground px-2 py-6 text-center text-xs group-data-[collapsible=icon]:hidden">
             {{
               vaultPath
                 ? search
@@ -132,6 +99,8 @@ function onOpen(entry: FileEntry) {
         </UiSidebarGroupContent>
       </UiSidebarGroup>
     </UiSidebarContent>
+
+    <UiSidebarSeparator />
 
     <UiSidebarFooter>
       <UiSidebarMenu>
@@ -148,11 +117,7 @@ function onOpen(entry: FileEntry) {
           </UiSidebarMenuButton>
         </UiSidebarMenuItem>
         <UiSidebarMenuItem>
-          <UiSidebarMenuButton
-            tooltip="Refresh vault"
-            :disabled="!vaultPath || loading"
-            @click="refreshVault"
-          >
+          <UiSidebarMenuButton tooltip="Refresh vault" :disabled="!vaultPath || loading" @click="refreshVault">
             <RefreshCw :class="{ 'animate-spin': loading }" />
             <span>Refresh</span>
           </UiSidebarMenuButton>
@@ -165,16 +130,10 @@ function onOpen(entry: FileEntry) {
         </UiSidebarMenuItem>
       </UiSidebarMenu>
 
-      <p
-        v-if="error"
-        class="text-destructive px-2 text-xs group-data-[collapsible=icon]:hidden"
-      >
+      <p v-if="error" class="text-destructive px-2 text-xs group-data-[collapsible=icon]:hidden">
         {{ error }}
       </p>
-      <p
-        v-else-if="vaultPath"
-        class="text-muted-foreground px-2 text-xs group-data-[collapsible=icon]:hidden"
-      >
+      <p v-else-if="vaultPath" class="text-muted-foreground px-2 text-xs group-data-[collapsible=icon]:hidden">
         {{ noteCount }} {{ noteCount === 1 ? "note" : "notes" }}
       </p>
     </UiSidebarFooter>

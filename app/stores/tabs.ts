@@ -58,9 +58,7 @@ export const useTabsStore = defineStore("tabs", () => {
           activeTabId: activeTabId.value,
         }),
       )
-    } catch {
-      // Ignore storage quota errors.
-    }
+    } catch {}
   }
 
   function pruneSaveHandlers() {
@@ -99,9 +97,7 @@ export const useTabsStore = defineStore("tabs", () => {
           activeTabId.value = parsed.activeTabId
         }
       }
-    } catch {
-      // Ignore malformed storage data.
-    }
+    } catch {}
 
     const queryTabId =
       typeof route.query.tab === "string" ? route.query.tab : null

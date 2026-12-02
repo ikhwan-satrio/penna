@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { Columns2, Eye, Pencil, Rows2, Save } from "@lucide/vue"
 import { toast } from "vue-sonner"
+import { buildWikiSuggestionsFromTree } from "~/composables/useCodemirror.client"
 import { useNoteActions } from "~/composables/useNoteActions"
 import { useVault } from "~/composables/useVault"
 import { findFileEntryByWikiTarget, getWikiDisplayText } from "~/lib/vaultLink"
@@ -13,49 +14,27 @@ const props = defineProps<{
   initialContent?: string
 }>()
 
-const model = defineModel<string>()
-
 const tabsStore = useTabsStore()
 const workspaceStore = useWorkspaceStore()
 const vault = useVault()
 const { openNote } = useNoteActions()
 
 const resolvedPath = computed(() => props.filePath ?? props.tabId)
-const content = ref(model.value ?? props.initialContent ?? "")
+const content = ref(props.initialContent ?? "")
 const savedSnapshot = ref(props.initialContent ?? "")
 const linkNotice = ref<string | null>(null)
 const isSaving = ref(false)
-
-watch(
-  () => [props.tabId, props.filePath, props.initialContent] as const,
-  ([_tabId, _path, nextInitial]) => {
-    const nextValue = nextInitial ?? ""
-    content.value = nextValue
-    savedSnapshot.value = nextValue
-    linkNotice.value = null
-    tabsStore.setDirty(props.tabId, false)
-  },
-)
-
-watch(model, (nextModel) => {
-  if (nextModel !== undefined && nextModel !== content.value) {
-    content.value = nextModel
-  }
-})
-
-watch(content, (value) => {
-  if (model.value !== undefined && model.value !== value) {
-    model.value = value
-  }
-  tabsStore.setDirty(props.tabId, value !== savedSnapshot.value)
-  linkNotice.value = null
-})
+const isLoading = ref(props.initialContent === undefined)
 
 const isDirty = computed(() => content.value !== savedSnapshot.value)
 const wordCount = computed(() => {
   const trimmed = content.value.trim()
   return trimmed ? trimmed.split(/\s+/).length : 0
 })
+
+const wikiSuggestions = computed(() =>
+  buildWikiSuggestionsFromTree(vault.fileTree.value, resolvedPath.value),
+)
 
 const formattedPreview = computed(() => {
   return content.value.replace(/\[\[([^\]]+)\]\]/g, (_match, inner: string) => {
@@ -65,10 +44,45 @@ const formattedPreview = computed(() => {
   })
 })
 
+watch(content, (value) => {
+  tabsStore.setDirty(props.tabId, value !== savedSnapshot.value)
+  linkNotice.value = null
+})
+
+watch(
+  () => props.initialContent,
+  (nextContent) => {
+    if (nextContent === undefined) return
+
+    content.value = nextContent
+    savedSnapshot.value = nextContent
+    tabsStore.setDirty(props.tabId, false)
+  },
+)
+
 function errorMessage(cause: unknown): string {
   if (cause instanceof Error) return cause.message
   if (typeof cause === "string") return cause
   return "An unknown error occurred"
+}
+
+async function loadNote() {
+  if (props.initialContent !== undefined) {
+    isLoading.value = false
+    return
+  }
+
+  isLoading.value = true
+  try {
+    const text = await vault.readNote(resolvedPath.value)
+    content.value = text
+    savedSnapshot.value = text
+    tabsStore.setDirty(props.tabId, false)
+  } catch (cause) {
+    toast.error(errorMessage(cause))
+  } finally {
+    isLoading.value = false
+  }
 }
 
 async function saveNote() {
@@ -122,6 +136,7 @@ function onViewModeChange(value: unknown) {
 }
 
 onMounted(() => {
+  void loadNote()
   tabsStore.registerSaveHandler(props.tabId, saveNote)
 })
 
@@ -133,8 +148,13 @@ onUnmounted(() => {
 <template>
   <div class="bg-background flex h-full min-h-0 flex-col overflow-hidden">
     <div class="flex h-11 shrink-0 items-center gap-2 border-b px-3">
-      <UiToggleGroup type="single" :model-value="workspaceStore.viewMode" variant="outline" size="sm"
-        @update:model-value="onViewModeChange">
+      <UiToggleGroup
+        type="single"
+        :model-value="workspaceStore.viewMode"
+        variant="outline"
+        size="sm"
+        @update:model-value="onViewModeChange"
+      >
         <UiToggleGroupItem value="editor" title="Editor view (Ctrl/Cmd+1)">
           <Pencil class="size-4" />
           <span class="hidden sm:inline">Editor</span>
@@ -149,21 +169,38 @@ onUnmounted(() => {
         </UiToggleGroupItem>
       </UiToggleGroup>
 
-      <UiButton v-if="workspaceStore.isSplit" variant="ghost" size="icon-sm" :title="workspaceStore.splitDirection === 'horizontal'
-        ? 'Stack panels vertically'
-        : 'Place panels side by side'" :aria-label="workspaceStore.splitDirection === 'horizontal'
+      <UiButton
+        v-if="workspaceStore.isSplit"
+        variant="ghost"
+        size="icon-sm"
+        :title="
+          workspaceStore.splitDirection === 'horizontal'
             ? 'Stack panels vertically'
-            : 'Place panels side by side'" @click="workspaceStore.toggleSplitDirection()">
+            : 'Place panels side by side'
+        "
+        :aria-label="
+          workspaceStore.splitDirection === 'horizontal'
+            ? 'Stack panels vertically'
+            : 'Place panels side by side'
+        "
+        @click="workspaceStore.toggleSplitDirection()"
+      >
         <Rows2 v-if="workspaceStore.splitDirection === 'horizontal'" />
         <Columns2 v-else />
       </UiButton>
 
       <div class="ml-auto flex min-w-0 items-center gap-2">
-        <span v-if="linkNotice" class="max-w-[30vw] truncate text-xs text-amber-600 dark:text-amber-400">
+        <span
+          v-if="linkNotice"
+          class="max-w-[30vw] truncate text-xs text-amber-600 dark:text-amber-400"
+        >
           {{ linkNotice }}
         </span>
 
-        <span class="text-muted-foreground hidden max-w-[28vw] truncate text-xs md:inline" :title="resolvedPath">
+        <span
+          class="text-muted-foreground hidden max-w-[28vw] truncate text-xs md:inline"
+          :title="resolvedPath"
+        >
           {{ resolvedPath }}
         </span>
 
@@ -171,43 +208,78 @@ onUnmounted(() => {
           {{ wordCount }} {{ wordCount === 1 ? "word" : "words" }}
         </span>
 
-        <UiButton variant="ghost" size="icon-sm" title="Save note (Ctrl/Cmd+S)" aria-label="Save note"
-          :disabled="!isDirty || isSaving" @click="handleSave">
+        <UiButton
+          variant="ghost"
+          size="icon-sm"
+          title="Save note (Ctrl/Cmd+S)"
+          aria-label="Save note"
+          :disabled="!isDirty || isSaving || isLoading"
+          @click="handleSave"
+        >
           <Save />
         </UiButton>
       </div>
     </div>
 
     <div class="min-h-0 flex-1 overflow-hidden">
-      <ClientOnly v-if="workspaceStore.viewMode === 'editor'">
-        <AppEditor v-model="content" class="h-full" />
-        <template #fallback>
-          <div class="text-muted-foreground h-full p-4 text-sm">Loading editor...</div>
-        </template>
-      </ClientOnly>
-
-      <div v-else-if="workspaceStore.viewMode === 'preview'" class="h-full min-h-0" @click="handlePreviewClick">
-        <AppPreview :content="formattedPreview" class="h-full" />
+      <div
+        v-if="isLoading"
+        class="text-muted-foreground flex h-full items-center justify-center text-sm"
+      >
+        Loading note...
       </div>
 
-      <UiResizablePanelGroup v-else :direction="workspaceStore.splitDirection" class="h-full min-h-0">
-        <UiResizablePanel :default-size="50" :min-size="20" class="min-h-0">
-          <ClientOnly>
-            <AppEditor v-model="content" class="h-full" />
-            <template #fallback>
-              <div class="text-muted-foreground h-full p-4 text-sm">Loading editor...</div>
-            </template>
-          </ClientOnly>
-        </UiResizablePanel>
+      <template v-else>
+        <ClientOnly v-if="workspaceStore.viewMode === 'editor'">
+          <AppEditor
+            v-model="content"
+            :wiki-suggestions="wikiSuggestions"
+            class="h-full"
+          />
+          <template #fallback>
+            <div class="text-muted-foreground h-full p-4 text-sm">
+              Loading editor...
+            </div>
+          </template>
+        </ClientOnly>
 
-        <UiResizableHandle with-handle />
+        <div
+          v-else-if="workspaceStore.viewMode === 'preview'"
+          class="h-full min-h-0"
+          @click="handlePreviewClick"
+        >
+          <AppPreview :content="formattedPreview" class="h-full" />
+        </div>
 
-        <UiResizablePanel :default-size="50" :min-size="20" class="min-h-0">
-          <div class="h-full min-h-0" @click="handlePreviewClick">
-            <AppPreview :content="formattedPreview" class="h-full" />
-          </div>
-        </UiResizablePanel>
-      </UiResizablePanelGroup>
+        <UiResizablePanelGroup
+          v-else
+          :direction="workspaceStore.splitDirection"
+          class="h-full min-h-0"
+        >
+          <UiResizablePanel :default-size="50" :min-size="20" class="min-h-0">
+            <ClientOnly>
+              <AppEditor
+                v-model="content"
+                :wiki-suggestions="wikiSuggestions"
+                class="h-full"
+              />
+              <template #fallback>
+                <div class="text-muted-foreground h-full p-4 text-sm">
+                  Loading editor...
+                </div>
+              </template>
+            </ClientOnly>
+          </UiResizablePanel>
+
+          <UiResizableHandle with-handle />
+
+          <UiResizablePanel :default-size="50" :min-size="20" class="min-h-0">
+            <div class="h-full min-h-0" @click="handlePreviewClick">
+              <AppPreview :content="formattedPreview" class="h-full" />
+            </div>
+          </UiResizablePanel>
+        </UiResizablePanelGroup>
+      </template>
     </div>
   </div>
 </template>

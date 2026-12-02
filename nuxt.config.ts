@@ -8,6 +8,12 @@ export default defineNuxtConfig({
   ssr: false,
   nitro: { preset: 'static' },
   devtools: { enabled: true },
+  colorMode: {
+    preference: 'system',
+    fallback: 'dark',
+    classSuffix: '',
+    storageKey: 'penna-color-mode',
+  },
   vite: {
     plugins: [tailwindcss()],
     optimizeDeps: {

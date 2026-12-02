@@ -64,11 +64,10 @@ export const appHotkeys = defineAppHotkeys({
   },
   "search.files": {
     hotkey: "Mod+F",
-    meta: { name: "Search File", group: "Search" }
+    meta: { name: "Search files", group: "Search" },
   },
   "search.word": {
-    hotkey: "Mod+W",
-    meta: { name: "Search File", group: "Search" }
-  }
-
+    hotkey: "Mod+Shift+F",
+    meta: { name: "Search across notes", group: "Search" },
+  },
 })

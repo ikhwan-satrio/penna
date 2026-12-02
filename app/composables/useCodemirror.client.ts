@@ -25,19 +25,12 @@ import {
   watch,
   type MaybeRefOrGetter,
 } from "vue"
+import type { FileEntry } from "~/types/vault"
 
 export interface WikiCompletionItem {
   label: string
   detail?: string
   insertValue?: string
-}
-
-export interface VaultTreeNode {
-  name: string
-  path: string
-  isDir?: boolean
-  kind?: "file" | "directory" | "folder"
-  children?: VaultTreeNode[]
 }
 
 interface UseCodemirrorOptions {
@@ -57,48 +50,43 @@ const MARKDOWN_SNIPPETS: Completion[] = [
 ]
 
 export function buildWikiSuggestionsFromTree(
-  nodes: readonly FileEntry[] | null | undefined,
+  nodes: FileEntry[] | null | undefined,
   currentFilePath?: string,
 ): WikiCompletionItem[] {
   if (!Array.isArray(nodes)) return []
 
-  const rawFiles: { name: string; normalizedPath: string }[] = []
+  const files: FileEntry[] = []
   const nameCounts = new Map<string, number>()
 
-  const walk = (items: readonly FileEntry[]) => {
+  function walk(items: FileEntry[]) {
     for (const node of items) {
-      if (Array.isArray(node.children) && node.children.length > 0) {
-        walk(node.children)
+      if (node.is_dir) {
+        walk(node.children ?? [])
         continue
       }
 
-      const isDirectory =
-        "isDir" in node
-          ? node.isDir === true
-          : "kind" in node
-            ? node.kind === "directory" || node.kind === "folder"
-            : false
-
-      if (isDirectory || !node.path.toLowerCase().endsWith(".md")) continue
+      if (!node.path.toLowerCase().endsWith(".md")) continue
       if (currentFilePath && node.path === currentFilePath) continue
 
-      const normalizedPath = node.path.replace(/\\/g, "/").replace(/\.md$/i, "")
       const noteName = node.name.replace(/\.md$/i, "")
       const key = noteName.toLowerCase()
 
       nameCounts.set(key, (nameCounts.get(key) ?? 0) + 1)
-      rawFiles.push({ name: noteName, normalizedPath })
+      files.push(node)
     }
   }
 
   walk(nodes)
 
-  return rawFiles.map(({ name, normalizedPath }) => {
-    const isDuplicateName = (nameCounts.get(name.toLowerCase()) ?? 0) > 1
+  return files.map((node) => {
+    const noteName = node.name.replace(/\.md$/i, "")
+    const normalizedPath = node.path.replace(/\\/g, "/").replace(/\.md$/i, "")
+    const isDuplicateName = (nameCounts.get(noteName.toLowerCase()) ?? 0) > 1
+
     return {
-      label: name,
-      detail: normalizedPath !== name ? normalizedPath : undefined,
-      insertValue: isDuplicateName ? normalizedPath : name,
+      label: noteName,
+      detail: normalizedPath !== noteName ? normalizedPath : undefined,
+      insertValue: isDuplicateName ? normalizedPath : noteName,
     }
   })
 }
@@ -107,7 +95,6 @@ function createCompletionSource(
   getWikiSuggestions?: () => WikiCompletionItem[],
 ) {
   return (context: CompletionContext): CompletionResult | null => {
-    // Mendukung [[query maupun [[query|alias
     const wikiMatch = context.matchBefore(/\[\[([^\]|]*)$/)
 
     if (wikiMatch) {
@@ -273,7 +260,6 @@ export function useCodemirror(
     }
   })
 
-  // Prioritaskan navigasi & konfirmasi popup autocomplete saat popup terbuka (terutama bersama vim())
   const activeCompletionKeymap = Prec.highest(
     keymap.of([
       {

@@ -7,31 +7,17 @@ export const useDialogSearchStore = defineStore("dialog-search", () => {
   const items = ref<SearchItem[]>([])
   const activeIndex = ref(0)
   const isLoading = ref(false)
-
   const placeholder = ref("Type a command or search...")
   const emptyText = ref("No results found.")
 
-  // Callback custom dari pemanggil (Note, Command Palette, Grep, dll)
   let onSelectHandler: ((item: SearchItem) => void) | null = null
-  let onSearchHandler: ((q: string) => SearchItem[] | Promise<SearchItem[]>) | null = null
+  let onSearchHandler:
+    | ((query: string) => SearchItem[] | Promise<SearchItem[]>)
+    | null = null
+  let requestId = 0
 
   const activeItem = computed(() => items.value[activeIndex.value] ?? null)
 
-  // Jalankan filter bawaan atau custom onSearch (untuk grep/async)
-  watch(query, async (val) => {
-    activeIndex.value = 0
-
-    if (onSearchHandler) {
-      isLoading.value = true
-      try {
-        items.value = await onSearchHandler(val)
-      } finally {
-        isLoading.value = false
-      }
-    }
-  })
-
-  // Daftar item terfilter (jika tidak pakai custom onSearch)
   const filteredItems = computed(() => {
     if (onSearchHandler) return items.value
 
@@ -42,8 +28,36 @@ export const useDialogSearchStore = defineStore("dialog-search", () => {
       (item) =>
         item.title.toLowerCase().includes(needle) ||
         item.subtitle?.toLowerCase().includes(needle) ||
-        item.group?.toLowerCase().includes(needle)
+        item.group?.toLowerCase().includes(needle),
     )
+  })
+
+  async function runSearch(value: string) {
+    const handler = onSearchHandler
+    if (!handler) return
+
+    const currentRequest = ++requestId
+    isLoading.value = true
+
+    try {
+      const nextItems = await handler(value)
+      if (currentRequest === requestId) {
+        items.value = nextItems
+      }
+    } catch {
+      if (currentRequest === requestId) {
+        items.value = []
+      }
+    } finally {
+      if (currentRequest === requestId) {
+        isLoading.value = false
+      }
+    }
+  }
+
+  watch(query, (value) => {
+    activeIndex.value = 0
+    void runSearch(value)
   })
 
   function toggle() {
@@ -53,6 +67,7 @@ export const useDialogSearchStore = defineStore("dialog-search", () => {
   function moveActive(delta: number) {
     const total = filteredItems.value.length
     if (total === 0) return
+
     activeIndex.value = (activeIndex.value + delta + total) % total
   }
 
@@ -65,30 +80,34 @@ export const useDialogSearchStore = defineStore("dialog-search", () => {
     handler?.(target)
   }
 
-  /**
-   * Buka dialog dengan mode & event custom
-   */
   async function openWith(config: SearchConfig) {
+    onSelectHandler = config.onSelect
+
+    const searchHandler = config.onSearch ?? null
+    const queryChanged = query.value !== ""
+
+    onSearchHandler = null
     query.value = ""
     activeIndex.value = 0
     placeholder.value = config.placeholder ?? "Search..."
     emptyText.value = config.emptyText ?? "No results found."
-    onSelectHandler = config.onSelect
-    onSearchHandler = config.onSearch ?? null
+    items.value = config.items ?? []
+    isOpen.value = true
+    onSearchHandler = searchHandler
 
-    if (config.onSearch) {
+    if (!searchHandler) return
+
+    if (queryChanged) {
       isLoading.value = true
-      items.value = await config.onSearch("")
-      isLoading.value = false
-    } else {
-      items.value = config.items ?? []
+      return
     }
 
-    isOpen.value = true
+    await runSearch("")
   }
 
   function close() {
     isOpen.value = false
+    requestId += 1
   }
 
   return {
@@ -105,6 +124,6 @@ export const useDialogSearchStore = defineStore("dialog-search", () => {
     selectItem,
     openWith,
     close,
-    toggle
+    toggle,
   }
 })

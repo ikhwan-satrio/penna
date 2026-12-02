@@ -8,15 +8,13 @@ export interface SearchItem {
   group?: string
   icon?: Component
   hotkey?: DisplayHotkey | null
-  meta?: Record<string, any>
+  meta?: Record<string, unknown>
 }
 
 export interface SearchConfig {
   placeholder?: string
   emptyText?: string
   items?: SearchItem[]
-  /** Opsional: fungsi pencarian dinamis (misal untuk Grep / API search) */
   onSearch?: (query: string) => SearchItem[] | Promise<SearchItem[]>
-  /** Event custom saat item dipilih (Enter / Click) */
   onSelect: (item: SearchItem) => void
 }

@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { Moon, Sun } from "@lucide/vue"
+import { Monitor, Moon, Sun } from "@lucide/vue"
 import { useAppHotkeyList, useFormatForDisplay } from "@tanstack/vue-hotkeys"
 
 const hotkeys = useAppHotkeyList()
@@ -7,6 +7,12 @@ const formatForDisplay = useFormatForDisplay()
 const colorMode = useColorMode()
 
 const isDark = computed(() => colorMode.value === "dark")
+
+const themeOptions = [
+  { value: "system", label: "System", icon: Monitor },
+  { value: "light", label: "Light", icon: Sun },
+  { value: "dark", label: "Dark", icon: Moon },
+] as const
 
 const groups = computed(() => {
   const grouped = new Map<
@@ -31,8 +37,8 @@ const groups = computed(() => {
   return Array.from(grouped, ([name, items]) => ({ name, items }))
 })
 
-function toggleTheme() {
-  colorMode.preference = isDark.value ? "light" : "dark"
+function setPreference(value: "system" | "light" | "dark") {
+  colorMode.preference = value
 }
 </script>
 
@@ -50,7 +56,7 @@ function toggleTheme() {
         <h2 class="text-sm font-medium">Appearance</h2>
 
         <div
-          class="border-border/70 bg-muted/20 flex items-center justify-between gap-4 rounded-xl border p-4"
+          class="border-border/70 bg-muted/20 flex flex-col gap-4 rounded-xl border p-4 sm:flex-row sm:items-center sm:justify-between"
         >
           <div>
             <p class="text-sm font-medium">Theme</p>
@@ -59,11 +65,20 @@ function toggleTheme() {
             </p>
           </div>
 
-          <UiButton variant="outline" size="sm" @click="toggleTheme">
-            <Sun v-if="isDark" class="size-4" />
-            <Moon v-else class="size-4" />
-            {{ isDark ? "Light" : "Dark" }}
-          </UiButton>
+          <div class="flex items-center gap-1 rounded-lg border p-1">
+            <UiButton
+              v-for="option in themeOptions"
+              :key="option.value"
+              :variant="
+                colorMode.preference === option.value ? 'default' : 'ghost'
+              "
+              size="sm"
+              @click="setPreference(option.value)"
+            >
+              <component :is="option.icon" class="size-4" />
+              {{ option.label }}
+            </UiButton>
+          </div>
         </div>
       </section>
 

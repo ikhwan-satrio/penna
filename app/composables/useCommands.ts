@@ -22,7 +22,7 @@ import type { Command } from "~/types/commands"
 import type { SearchItem } from "~/types/search"
 
 export function useCommands() {
-  const commandStore = useDialogSearchStore()
+  const searchStore = useDialogSearchStore()
   const actions = useNoteActions()
 
   const commands = computed<Command[]>(() => [
@@ -148,7 +148,7 @@ export function useCommands() {
     },
     {
       id: "search.files",
-      title: "Search Files",
+      title: "Search files",
       group: "Search",
       icon: Search,
       hotkey: appHotkeys["search.files"],
@@ -156,20 +156,24 @@ export function useCommands() {
     },
     {
       id: "search.word",
-      title: "Search Word",
+      title: "Search across notes",
       group: "Search",
       icon: Search,
       hotkey: appHotkeys["search.word"],
       run: () => actions.grepNotes(),
     },
-
   ])
 
   function runCommand(command: Command) {
-    const opensSearchDialog = command.id === "search.files" || command.id === "command.palette"
+    const opensSearchDialog =
+      command.id === "search.files" ||
+      command.id === "search.word" ||
+      command.id === "command.palette"
+
     if (!opensSearchDialog) {
-      commandStore.close()
+      searchStore.close()
     }
+
     void command.run()
   }
 
@@ -185,7 +189,7 @@ export function useCommands() {
         meta: { command: cmd },
       }))
 
-    void commandStore.openWith({
+    void searchStore.openWith({
       placeholder: "Type a command...",
       emptyText: "No commands found.",
       items,
