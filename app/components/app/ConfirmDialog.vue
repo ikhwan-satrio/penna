@@ -26,9 +26,7 @@ const isOpen = computed({
           {{ dialogStore.cancelText }}
         </UiButton>
         <UiButton
-          :variant="
-            dialogStore.variant === 'destructive' ? 'destructive' : 'default'
-          "
+          :variant="dialogStore.variant === 'destructive' ? 'destructive' : 'default'"
           @click="dialogStore.confirm()"
         >
           {{ dialogStore.confirmText }}

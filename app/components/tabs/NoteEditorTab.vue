@@ -1,5 +1,4 @@
 <script setup lang="ts">
-import { Columns2, Eye, Pencil, Rows2, Save } from "@lucide/vue"
 import { toast } from "vue-sonner"
 import { buildWikiSuggestionsFromTree } from "~/composables/useCodemirror.client"
 import { useNoteActions } from "~/composables/useNoteActions"
@@ -156,15 +155,15 @@ onUnmounted(() => {
         @update:model-value="onViewModeChange"
       >
         <UiToggleGroupItem value="editor" title="Editor view (Ctrl/Cmd+1)">
-          <Pencil class="size-4" />
+          <Icon name="lucide:pencil" class="size-4" />
           <span class="hidden sm:inline">Editor</span>
         </UiToggleGroupItem>
         <UiToggleGroupItem value="preview" title="Preview view (Ctrl/Cmd+2)">
-          <Eye class="size-4" />
+          <Icon name="lucide:eye" class="size-4" />
           <span class="hidden sm:inline">Preview</span>
         </UiToggleGroupItem>
         <UiToggleGroupItem value="split" title="Split view (Ctrl/Cmd+\)">
-          <Columns2 class="size-4" />
+          <Icon name="lucide:columns-2" class="size-4" />
           <span class="hidden sm:inline">Split</span>
         </UiToggleGroupItem>
       </UiToggleGroup>
@@ -185,8 +184,8 @@ onUnmounted(() => {
         "
         @click="workspaceStore.toggleSplitDirection()"
       >
-        <Rows2 v-if="workspaceStore.splitDirection === 'horizontal'" />
-        <Columns2 v-else />
+        <Icon v-if="workspaceStore.splitDirection === 'horizontal'" name="lucide:rows-2" />
+        <Icon v-else name="lucide:columns-2" />
       </UiButton>
 
       <div class="ml-auto flex min-w-0 items-center gap-2">
@@ -216,7 +215,7 @@ onUnmounted(() => {
           :disabled="!isDirty || isSaving || isLoading"
           @click="handleSave"
         >
-          <Save />
+          <Icon name="lucide:save" />
         </UiButton>
       </div>
     </div>
@@ -231,15 +230,9 @@ onUnmounted(() => {
 
       <template v-else>
         <ClientOnly v-if="workspaceStore.viewMode === 'editor'">
-          <AppEditor
-            v-model="content"
-            :wiki-suggestions="wikiSuggestions"
-            class="h-full"
-          />
+          <AppEditor v-model="content" :wiki-suggestions="wikiSuggestions" class="h-full" />
           <template #fallback>
-            <div class="text-muted-foreground h-full p-4 text-sm">
-              Loading editor...
-            </div>
+            <div class="text-muted-foreground h-full p-4 text-sm">Loading editor...</div>
           </template>
         </ClientOnly>
 
@@ -258,15 +251,9 @@ onUnmounted(() => {
         >
           <UiResizablePanel :default-size="50" :min-size="20" class="min-h-0">
             <ClientOnly>
-              <AppEditor
-                v-model="content"
-                :wiki-suggestions="wikiSuggestions"
-                class="h-full"
-              />
+              <AppEditor v-model="content" :wiki-suggestions="wikiSuggestions" class="h-full" />
               <template #fallback>
-                <div class="text-muted-foreground h-full p-4 text-sm">
-                  Loading editor...
-                </div>
+                <div class="text-muted-foreground h-full p-4 text-sm">Loading editor...</div>
               </template>
             </ClientOnly>
           </UiResizablePanel>

@@ -1,5 +1,4 @@
 <script setup lang="ts">
-import { Monitor, Moon, Sun } from "@lucide/vue"
 import { useAppHotkeyList, useFormatForDisplay } from "@tanstack/vue-hotkeys"
 
 const hotkeys = useAppHotkeyList()
@@ -9,16 +8,13 @@ const colorMode = useColorMode()
 const isDark = computed(() => colorMode.value === "dark")
 
 const themeOptions = [
-  { value: "system", label: "System", icon: Monitor },
-  { value: "light", label: "Light", icon: Sun },
-  { value: "dark", label: "Dark", icon: Moon },
+  { value: "system", label: "System", icon: "lucide:monitor" },
+  { value: "light", label: "Light", icon: "lucide:sun" },
+  { value: "dark", label: "Dark", icon: "lucide:moon" },
 ] as const
 
 const groups = computed(() => {
-  const grouped = new Map<
-    string,
-    Array<{ id: string; label: string; keys: string }>
-  >()
+  const grouped = new Map<string, Array<{ id: string; label: string; keys: string }>>()
 
   for (const item of hotkeys.value) {
     const group = item.appHotkey.meta?.group ?? "General"
@@ -69,13 +65,11 @@ function setPreference(value: "system" | "light" | "dark") {
             <UiButton
               v-for="option in themeOptions"
               :key="option.value"
-              :variant="
-                colorMode.preference === option.value ? 'default' : 'ghost'
-              "
+              :variant="colorMode.preference === option.value ? 'default' : 'ghost'"
               size="sm"
               @click="setPreference(option.value)"
             >
-              <component :is="option.icon" class="size-4" />
+              <Icon :name="option.icon" class="size-4" />
               {{ option.label }}
             </UiButton>
           </div>
@@ -103,9 +97,7 @@ function setPreference(value: "system" | "light" | "dark") {
               class="flex items-center justify-between gap-4 px-4 py-2.5 text-sm"
             >
               <span>{{ item.label }}</span>
-              <kbd
-                class="bg-muted rounded border px-2 py-0.5 font-mono text-[11px]"
-              >
+              <kbd class="bg-muted rounded border px-2 py-0.5 font-mono text-[11px]">
                 {{ item.keys }}
               </kbd>
             </li>

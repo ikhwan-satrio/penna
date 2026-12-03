@@ -1,14 +1,5 @@
 <script setup lang="ts">
 import { invoke } from "@tauri-apps/api/core"
-import {
-  ChevronRight,
-  FileText,
-  Folder,
-  FolderOpen,
-  MoreHorizontal,
-  Pencil,
-  Trash2,
-} from "@lucide/vue"
 import type { FileEntry } from "~/types/vault"
 
 const props = defineProps<{
@@ -102,16 +93,14 @@ async function handleDelete(entry: FileEntry) {
         :tooltip="row.entry.name"
         @click="toggleFolder(row.entry)"
       >
-        <span
-          class="shrink-0"
-          :style="{ width: `${row.depth * 12}px` }"
-        />
-        <ChevronRight
+        <span class="shrink-0" :style="{ width: `${row.depth * 12}px` }" />
+        <Icon
+          name="lucide:chevron-right"
           class="size-4 shrink-0 transition-transform"
           :class="{ 'rotate-90': isExpanded(row.entry) }"
         />
-        <FolderOpen v-if="isExpanded(row.entry)" class="size-4 shrink-0" />
-        <Folder v-else class="size-4 shrink-0" />
+        <Icon v-if="isExpanded(row.entry)" name="lucide:folder-open" class="size-4 shrink-0" />
+        <Icon v-else name="lucide:folder" class="size-4 shrink-0" />
         <span class="truncate">{{ row.entry.name }}</span>
       </UiSidebarMenuButton>
 
@@ -122,11 +111,8 @@ async function handleDelete(entry: FileEntry) {
           :tooltip="row.entry.name"
           @click="emit('open', row.entry)"
         >
-          <span
-            class="shrink-0"
-            :style="{ width: `${row.depth * 12}px` }"
-          />
-          <FileText class="size-4 shrink-0" />
+          <span class="shrink-0" :style="{ width: `${row.depth * 12}px` }" />
+          <Icon name="lucide:file-text" class="size-4 shrink-0" />
           <span class="truncate">{{ row.entry.name }}</span>
         </UiSidebarMenuButton>
 
@@ -138,13 +124,13 @@ async function handleDelete(entry: FileEntry) {
               :aria-label="`Actions for ${row.entry.name}`"
               @click.stop
             >
-              <MoreHorizontal class="size-3.5" />
+              <Icon name="lucide:more-horizontal" class="size-3.5" />
             </button>
           </UiDropdownMenuTrigger>
 
           <UiDropdownMenuContent align="end" class="w-40">
             <UiDropdownMenuItem @select="handleOpenRename(row.entry)">
-              <Pencil class="mr-2 size-3.5" />
+              <Icon name="lucide:pencil" class="mr-2 size-3.5" />
               <span>Rename</span>
             </UiDropdownMenuItem>
 
@@ -154,7 +140,7 @@ async function handleDelete(entry: FileEntry) {
               class="text-destructive focus:text-destructive"
               @select="handleDelete(row.entry)"
             >
-              <Trash2 class="mr-2 size-3.5" />
+              <Icon name="lucide:trash-2" class="mr-2 size-3.5" />
               <span>Delete</span>
             </UiDropdownMenuItem>
           </UiDropdownMenuContent>

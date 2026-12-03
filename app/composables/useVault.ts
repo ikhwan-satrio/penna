@@ -12,9 +12,7 @@ async function invokeTauri<T>(command: string, args?: Record<string, unknown>) {
 }
 
 function flattenFiles(entries: FileEntry[]): FileEntry[] {
-  return entries.flatMap((entry) =>
-    entry.is_dir ? flattenFiles(entry.children ?? []) : [entry],
-  )
+  return entries.flatMap((entry) => (entry.is_dir ? flattenFiles(entry.children ?? []) : [entry]))
 }
 
 function findFile(entries: FileEntry[], path: string): FileEntry | null {
@@ -105,9 +103,7 @@ export function useVault() {
   function uniqueNoteName(baseName: string): string {
     const sanitized = baseName.trim().replace(/[\\/:*?"<>|]/g, "-") || "Untitled"
     const stem = sanitized.replace(/\.md$/i, "")
-    const existing = new Set(
-      flattenFiles(fileTree.value).map((entry) => entry.name.toLowerCase()),
-    )
+    const existing = new Set(flattenFiles(fileTree.value).map((entry) => entry.name.toLowerCase()))
 
     let candidate = `${stem}.md`
     let index = 2
@@ -120,10 +116,7 @@ export function useVault() {
     return candidate
   }
 
-  async function createNote(
-    baseName = "Untitled",
-    initialContent = "",
-  ): Promise<FileEntry> {
+  async function createNote(baseName = "Untitled", initialContent = ""): Promise<FileEntry> {
     assertDesktop()
     if (!vaultPath.value) throw new Error("Open a vault first.")
 

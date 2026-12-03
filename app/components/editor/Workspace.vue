@@ -1,5 +1,4 @@
 <script setup lang="ts">
-import { Home } from "@lucide/vue"
 import { tabRegistry } from "~/lib/tabRegistry"
 import { useTabsStore } from "~/stores/tabs"
 
@@ -20,11 +19,7 @@ onMounted(tabsStore.hydrate)
         :key="tab.id"
         class="absolute inset-0 min-h-0 overflow-hidden"
       >
-        <component
-          :is="tabRegistry[tab.componentKey]"
-          v-bind="tab.props"
-          :tab-id="tab.id"
-        />
+        <component :is="tabRegistry[tab.componentKey]" v-bind="tab.props" :tab-id="tab.id" />
       </div>
 
       <div
@@ -33,7 +28,7 @@ onMounted(tabsStore.hydrate)
       >
         <p>All tabs are closed.</p>
         <UiButton variant="secondary" size="sm" @click="openWelcome">
-          <Home class="size-4" />
+          <Icon name="lucide:home" class="size-4" />
           Open Welcome
         </UiButton>
       </div>

@@ -1,4 +1,3 @@
-import type { Component } from "vue"
 import type { AppHotkey } from "@tanstack/vue-hotkeys"
 
 export interface Command {
@@ -6,7 +5,7 @@ export interface Command {
   title: string
   description?: string
   group: string
-  icon?: Component
+  icon?: string
   hotkey?: AppHotkey | null
   run: () => void | Promise<void>
 }

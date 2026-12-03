@@ -1,4 +1,3 @@
-import { FileSearch, FileText } from "@lucide/vue"
 import { toast } from "vue-sonner"
 import { useTabsStore } from "~/stores/tabs"
 import { useWorkspaceStore } from "~/stores/workspace"
@@ -13,11 +12,7 @@ function errorMessage(cause: unknown): string {
 }
 
 function subtitleFor(path: string): string {
-  return path
-    .replaceAll("\\", "/")
-    .split("/")
-    .filter(Boolean)
-    .join(" / ")
+  return path.replaceAll("\\", "/").split("/").filter(Boolean).join(" / ")
 }
 
 function flattenFileEntries(entries: FileEntry[]): FileEntry[] {
@@ -75,18 +70,14 @@ export function useNoteActions() {
         } catch {
           return { file, lines: [] }
         }
-      })
+      }),
     )
 
     await dialog.openWith({
       placeholder: "Search words across all notes...",
       emptyText: "Type a word to search across notes.",
       onSearch(rawQuery) {
-        const terms = rawQuery
-          .trim()
-          .toLowerCase()
-          .split(/\s+/)
-          .filter(Boolean)
+        const terms = rawQuery.trim().toLowerCase().split(/\s+/).filter(Boolean)
 
         if (terms.length === 0) return []
 
@@ -106,7 +97,7 @@ export function useNoteActions() {
               title: lineText.trim() || "(Empty line)",
               subtitle: `${subtitleFor(file.path)} : Line ${i + 1}`,
               group: "Grep",
-              icon: FileSearch,
+              icon: "lucide:file-search",
               meta: {
                 entry: file,
                 line: i + 1,
@@ -141,7 +132,7 @@ export function useNoteActions() {
       title: file.name,
       subtitle: subtitleFor(file.path),
       group: "Files",
-      icon: FileText,
+      icon: "lucide:file-text",
       meta: { entry: file },
     }))
 
@@ -279,6 +270,6 @@ export function useNoteActions() {
     toggleSplitDirection,
     toggleTheme,
     searchFile,
-    grepNotes
+    grepNotes,
   }
 }

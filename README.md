@@ -10,11 +10,11 @@
 
 ## ✨ Key Features
 
-* **Multi-Tab Editor:** Open and manage multiple Markdown documents side by side like a modern code editor.
-* **Live Markdown Preview:** Inspect rendered Markdown formatting in real time as you write.
-* **Lightweight Footprint:** Powered by a Rust backend via **Tauri**, offering smaller binaries and lower memory usage than Electron-based alternatives.
-* **Fast Keyboard Shortcuts:** Save documents (`Ctrl+S`), switch tabs, and navigate files smoothly from the keyboard.
-* **Unsaved Changes Protection:** Prompts for confirmation before closing tabs with unsaved edits.
+- **Multi-Tab Editor:** Open and manage multiple Markdown documents side by side like a modern code editor.
+- **Live Markdown Preview:** Inspect rendered Markdown formatting in real time as you write.
+- **Lightweight Footprint:** Powered by a Rust backend via **Tauri**, offering smaller binaries and lower memory usage than Electron-based alternatives.
+- **Fast Keyboard Shortcuts:** Save documents (`Ctrl+S`), switch tabs, and navigate files smoothly from the keyboard.
+- **Unsaved Changes Protection:** Prompts for confirmation before closing tabs with unsaved edits.
 
 ---
 
@@ -56,22 +56,21 @@ Or add it as an input in your system or Home Manager `flake.nix`:
 
 Download the latest release bundles from the [GitHub Releases](https://github.com/ikhwan-satrio/penna/releases) page:
 
-* **Debian / Ubuntu:**
+- **Debian / Ubuntu:**
+
 ```bash
 sudo dpkg -i penna_*_amd64.deb
 sudo apt-get install -f
 
 ```
 
+- **AppImage (Other Linux Distributions):**
 
-* **AppImage (Other Linux Distributions):**
 ```bash
 chmod +x penna_*_amd64.AppImage
 ./penna_*_amd64.AppImage
 
 ```
-
-
 
 ---
 
@@ -79,9 +78,10 @@ chmod +x penna_*_amd64.AppImage
 
 ### Prerequisites
 
-* [Bun](https://bun.sh/)
-* [Rust & Cargo](https://www.rust-lang.org/tools/install)
-* Tauri system dependencies (on Debian/Ubuntu):
+- [Bun](https://bun.sh/)
+- [Rust & Cargo](https://www.rust-lang.org/tools/install)
+- Tauri system dependencies (on Debian/Ubuntu):
+
 ```bash
 sudo apt-get update && sudo apt-get install -y \
   libgtk-3-dev \
@@ -91,32 +91,29 @@ sudo apt-get update && sudo apt-get install -y \
 
 ```
 
-
-
 ### Run in Development Mode
 
 1. **Clone the repository:**
+
 ```bash
 git clone [https://github.com/ikhwan-satrio/penna.git](https://github.com/ikhwan-satrio/penna.git)
 cd penna
 
 ```
 
-
 2. **Install frontend dependencies:**
+
 ```bash
 bun install
 
 ```
 
-
 3. **Start the Tauri app:**
+
 ```bash
 bun run tauri dev
 
 ```
-
-
 
 ### Build for Production
 

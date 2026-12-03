@@ -44,15 +44,25 @@ async function handleSubmit() {
       </UiDialogHeader>
 
       <form class="space-y-3" @submit.prevent="handleSubmit">
-        <UiInput v-model="renameDialog.input" placeholder="Nama catatan..." :disabled="renameDialog.isSubmitting"
-          autofocus @input="renameDialog.clearError()" />
+        <UiInput
+          v-model="renameDialog.input"
+          placeholder="Nama catatan..."
+          :disabled="renameDialog.isSubmitting"
+          autofocus
+          @input="renameDialog.clearError()"
+        />
 
         <p v-if="renameDialog.error" class="text-destructive text-xs">
           {{ renameDialog.error }}
         </p>
 
         <UiDialogFooter class="gap-2 sm:justify-end">
-          <UiButton type="button" variant="outline" :disabled="renameDialog.isSubmitting" @click="renameDialog.close()">
+          <UiButton
+            type="button"
+            variant="outline"
+            :disabled="renameDialog.isSubmitting"
+            @click="renameDialog.close()"
+          >
             Batal
           </UiButton>
           <UiButton type="submit" :disabled="renameDialog.isSubmitting">

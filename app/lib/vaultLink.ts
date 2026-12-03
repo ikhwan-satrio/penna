@@ -36,15 +36,9 @@ export function findFileEntryByWikiTarget(
       }
 
       const normalizedPath = entry.path.replaceAll("\\", "/").toLowerCase()
-      const normalizedPathWithoutExtension = normalizedPath.replace(
-        /\.[^/.]+$/,
-        "",
-      )
+      const normalizedPathWithoutExtension = normalizedPath.replace(/\.[^/.]+$/, "")
       const normalizedName = entry.name.toLowerCase()
-      const normalizedNameWithoutExtension = normalizedName.replace(
-        /\.[^/.]+$/,
-        "",
-      )
+      const normalizedNameWithoutExtension = normalizedName.replace(/\.[^/.]+$/, "")
 
       if (
         normalizedPath === needle ||

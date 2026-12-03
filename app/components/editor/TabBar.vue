@@ -90,15 +90,9 @@ onUnmounted(() => {
 
         <button
           type="button"
-          :title="
-            tab.isDirty
-              ? 'Unsaved changes - close tab'
-              : `Close ${tab.title}`
-          "
+          :title="tab.isDirty ? 'Unsaved changes - close tab' : `Close ${tab.title}`"
           :aria-label="
-            tab.isDirty
-              ? `${tab.title} has unsaved changes, close tab`
-              : `Close ${tab.title}`
+            tab.isDirty ? `${tab.title} has unsaved changes, close tab` : `Close ${tab.title}`
           "
           class="hover:bg-accent relative flex size-5 shrink-0 items-center justify-center rounded transition-colors"
           @click="onCloseClick($event, tab.id)"

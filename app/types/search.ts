@@ -1,4 +1,3 @@
-import type { Component } from "vue"
 import type { DisplayHotkey } from "@tanstack/vue-hotkeys"
 
 export interface SearchItem {
@@ -6,7 +5,7 @@ export interface SearchItem {
   title: string
   subtitle?: string
   group?: string
-  icon?: Component
+  icon?: string
   hotkey?: DisplayHotkey | null
   meta?: Record<string, unknown>
 }

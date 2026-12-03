@@ -5,6 +5,11 @@ const STORAGE_KEY = "penna:tabs.v1"
 
 type SaveHandler = () => void | Promise<void>
 
+interface StoredTabsState {
+  tabs?: EditorTab[]
+  activeTabId?: string | null
+}
+
 function createWelcomeTab(): EditorTab {
   return {
     id: "welcome",
@@ -26,15 +31,12 @@ export const useTabsStore = defineStore("tabs", () => {
   const isHydrated = ref(false)
   const saveHandlers = new Map<string, SaveHandler>()
 
-  const activeTab = computed(
-    () => tabs.value.find((tab) => tab.id === activeTabId.value) ?? null,
-  )
+  const activeTab = computed(() => tabs.value.find((tab) => tab.id === activeTabId.value) ?? null)
 
   function syncUrlQuery() {
     if (!import.meta.client) return
 
-    const currentQueryTab =
-      typeof route.query.tab === "string" ? route.query.tab : null
+    const currentQueryTab = typeof route.query.tab === "string" ? route.query.tab : null
     const nextQueryTab = activeTabId.value
 
     if (currentQueryTab === nextQueryTab) return
@@ -47,8 +49,8 @@ export const useTabsStore = defineStore("tabs", () => {
     })
   }
 
-  function persistToStorage() {
-    if (!import.meta.client || !isHydrated.value) return
+  function persistToStorage(): boolean {
+    if (!import.meta.client || !isHydrated.value) return false
 
     try {
       localStorage.setItem(
@@ -58,7 +60,21 @@ export const useTabsStore = defineStore("tabs", () => {
           activeTabId: activeTabId.value,
         }),
       )
-    } catch {}
+      return true
+    } catch {
+      return false
+    }
+  }
+
+  function readStoredState(): StoredTabsState | null {
+    if (!import.meta.client) return null
+
+    try {
+      const raw = localStorage.getItem(STORAGE_KEY)
+      return raw ? (JSON.parse(raw) as StoredTabsState) : null
+    } catch {
+      return null
+    }
   }
 
   function pruneSaveHandlers() {
@@ -72,42 +88,32 @@ export const useTabsStore = defineStore("tabs", () => {
   function hydrate() {
     if (!import.meta.client || isHydrated.value) return
 
-    try {
-      const raw = localStorage.getItem(STORAGE_KEY)
-      if (raw) {
-        const parsed = JSON.parse(raw) as {
-          tabs?: EditorTab[]
-          activeTabId?: string | null
+    const stored = readStoredState()
+    const storedTabs = stored?.tabs
+    const storedActiveTabId = stored?.activeTabId
+
+    if (Array.isArray(storedTabs)) {
+      tabs.value = storedTabs.map((tab) => {
+        if (tab.componentKey !== "note") {
+          return { ...tab, isDirty: false }
         }
 
-        if (Array.isArray(parsed.tabs)) {
-          tabs.value = parsed.tabs.map((tab) => {
-            if (tab.componentKey !== "note") {
-              return { ...tab, isDirty: false }
-            }
+        const props = { ...(tab.props ?? {}) }
+        delete props.initialContent
 
-            const props = { ...(tab.props ?? {}) }
-            delete props.initialContent
+        return { ...tab, props, isDirty: false }
+      })
+    }
 
-            return { ...tab, props, isDirty: false }
-          })
-        }
+    if (typeof storedActiveTabId === "string") {
+      activeTabId.value = storedActiveTabId
+    }
 
-        if (typeof parsed.activeTabId === "string") {
-          activeTabId.value = parsed.activeTabId
-        }
-      }
-    } catch {}
-
-    const queryTabId =
-      typeof route.query.tab === "string" ? route.query.tab : null
+    const queryTabId = typeof route.query.tab === "string" ? route.query.tab : null
 
     if (queryTabId && tabs.value.some((tab) => tab.id === queryTabId)) {
       activeTabId.value = queryTabId
-    } else if (
-      activeTabId.value &&
-      !tabs.value.some((tab) => tab.id === activeTabId.value)
-    ) {
+    } else if (activeTabId.value && !tabs.value.some((tab) => tab.id === activeTabId.value)) {
       activeTabId.value = tabs.value[0]?.id ?? null
     }
 
@@ -186,8 +192,7 @@ export const useTabsStore = defineStore("tabs", () => {
     saveHandlers.delete(tabId)
 
     if (wasActive) {
-      const fallback =
-        tabs.value[currentIndex] ?? tabs.value[currentIndex - 1] ?? null
+      const fallback = tabs.value[currentIndex] ?? tabs.value[currentIndex - 1] ?? null
       activeTabId.value = fallback?.id ?? null
     }
 
@@ -197,9 +202,7 @@ export const useTabsStore = defineStore("tabs", () => {
   }
 
   async function closeOtherTabs(keepTabId: string) {
-    const candidates = tabs.value.filter(
-      (tab) => tab.id !== keepTabId && !tab.isPinned,
-    )
+    const candidates = tabs.value.filter((tab) => tab.id !== keepTabId && !tab.isPinned)
     const idsToKeep = new Set<string>()
 
     for (const tab of candidates) {
@@ -256,9 +259,7 @@ export const useTabsStore = defineStore("tabs", () => {
       }
     }
 
-    tabs.value = tabs.value.filter(
-      (tab) => tab.isPinned || idsToKeep.has(tab.id),
-    )
+    tabs.value = tabs.value.filter((tab) => tab.isPinned || idsToKeep.has(tab.id))
     activeTabId.value = tabs.value[0]?.id ?? null
 
     pruneSaveHandlers()
@@ -307,8 +308,7 @@ export const useTabsStore = defineStore("tabs", () => {
     if (tabs.value.length <= 1 || !activeTabId.value) return
 
     const index = tabs.value.findIndex((tab) => tab.id === activeTabId.value)
-    const previous =
-      tabs.value[(index - 1 + tabs.value.length) % tabs.value.length]
+    const previous = tabs.value[(index - 1 + tabs.value.length) % tabs.value.length]
     if (previous) setActiveTab(previous.id)
   }
 
@@ -317,10 +317,7 @@ export const useTabsStore = defineStore("tabs", () => {
     (queryTab) => {
       if (!isHydrated.value || typeof queryTab !== "string") return
 
-      if (
-        queryTab !== activeTabId.value &&
-        tabs.value.some((tab) => tab.id === queryTab)
-      ) {
+      if (queryTab !== activeTabId.value && tabs.value.some((tab) => tab.id === queryTab)) {
         activeTabId.value = queryTab
         persistToStorage()
       }

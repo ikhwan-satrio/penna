@@ -1,7 +1,5 @@
 export function useTauri() {
-  const isTauri = computed(
-    () => typeof window !== "undefined" && "__TAURI_INTERNALS__" in window,
-  )
+  const isTauri = computed(() => typeof window !== "undefined" && "__TAURI_INTERNALS__" in window)
 
   async function getWindow() {
     if (!isTauri.value) return null

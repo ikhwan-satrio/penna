@@ -53,8 +53,7 @@ export const useWorkspaceStore = defineStore("workspace", () => {
   }
 
   function toggleSplitDirection() {
-    splitDirection.value =
-      splitDirection.value === "horizontal" ? "vertical" : "horizontal"
+    splitDirection.value = splitDirection.value === "horizontal" ? "vertical" : "horizontal"
   }
 
   return {

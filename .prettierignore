@@ -1,0 +1,19 @@
+# Dependencies & build output
+node_modules
+.nuxt
+.output
+.nitro
+.cache
+dist
+bun.lock
+
+# Generated shadcn/ui components — do not modify
+app/components/ui
+
+# Rust / Tauri
+src-tauri
+
+# Local tooling state
+.devbox
+.direnv
+.jj

@@ -1,8 +1,5 @@
 <script setup lang="ts">
-import {
-  useCodemirror,
-  type WikiCompletionItem,
-} from "~/composables/useCodemirror.client"
+import { useCodemirror, type WikiCompletionItem } from "~/composables/useCodemirror.client"
 
 const props = withDefaults(
   defineProps<{
@@ -34,8 +31,5 @@ watch(model, (value) => setDoc(value ?? ""), { immediate: true })
 </script>
 
 <template>
-  <div
-    ref="editorContainer"
-    class="h-full min-h-0 w-full overflow-hidden"
-  />
+  <div ref="editorContainer" class="h-full min-h-0 w-full overflow-hidden" />
 </template>

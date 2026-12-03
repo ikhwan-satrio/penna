@@ -1,5 +1,4 @@
 <script setup lang="ts">
-import { FileText, Loader2, Search } from "@lucide/vue"
 import { useFormatForDisplay } from "@tanstack/vue-hotkeys"
 import { useDialogSearchStore } from "~/stores/dialogSearch"
 import type { SearchItem } from "~/types/search"
@@ -36,7 +35,7 @@ watch(
   async (index) => {
     await nextTick()
     itemRefs.value[index]?.scrollIntoView({ block: "nearest" })
-  }
+  },
 )
 
 function displayHotkey(item: SearchItem) {
@@ -65,30 +64,55 @@ function onKeydown(event: KeyboardEvent) {
 
 <template>
   <UiDialog v-model:open="isOpen">
-    <UiDialogContent class="!top-[15%] max-w-xl !translate-y-0 gap-0 overflow-hidden p-0" :show-close-button="false">
+    <UiDialogContent
+      class="!top-[15%] max-w-xl !translate-y-0 gap-0 overflow-hidden p-0"
+      :show-close-button="false"
+    >
       <UiDialogTitle class="sr-only">Search dialog</UiDialogTitle>
 
       <div class="flex items-center gap-2 border-b px-3">
-        <Loader2 v-if="searchDialogStore.isLoading" class="text-muted-foreground size-4 shrink-0 animate-spin" />
-        <Search v-else class="text-muted-foreground size-4 shrink-0" />
+        <Icon
+          v-if="searchDialogStore.isLoading"
+          name="lucide:loader-2"
+          class="text-muted-foreground size-4 shrink-0 animate-spin"
+        />
+        <Icon v-else name="lucide:search" class="text-muted-foreground size-4 shrink-0" />
 
-        <input ref="inputRef" v-model="query" type="text" :placeholder="searchDialogStore.placeholder"
+        <input
+          ref="inputRef"
+          v-model="query"
+          type="text"
+          :placeholder="searchDialogStore.placeholder"
           class="h-12 w-full bg-transparent text-sm outline-none placeholder:text-muted-foreground"
-          @keydown="onKeydown" />
+          @keydown="onKeydown"
+        />
 
         <kbd
-          class="text-muted-foreground bg-muted hidden rounded border px-1.5 py-0.5 text-[10px] font-medium sm:inline">
+          class="text-muted-foreground bg-muted hidden rounded border px-1.5 py-0.5 text-[10px] font-medium sm:inline"
+        >
           Esc
         </kbd>
       </div>
 
       <div class="max-h-[min(60vh,420px)] overflow-y-auto p-2">
-        <button v-for="(item, index) in searchDialogStore.filteredItems" :key="item.id" ref="itemRefs" type="button"
-          class="flex w-full items-center gap-3 rounded-md px-3 py-2 text-left text-sm transition-colors" :class="index === searchDialogStore.activeIndex
+        <button
+          v-for="(item, index) in searchDialogStore.filteredItems"
+          :key="item.id"
+          ref="itemRefs"
+          type="button"
+          class="flex w-full items-center gap-3 rounded-md px-3 py-2 text-left text-sm transition-colors"
+          :class="
+            index === searchDialogStore.activeIndex
               ? 'bg-accent text-accent-foreground'
               : 'text-foreground hover:bg-accent/60'
-            " @click="searchDialogStore.selectItem(item)" @mouseenter="searchDialogStore.activeIndex = index">
-          <component :is="item.icon ?? FileText" class="text-muted-foreground size-4 shrink-0" />
+          "
+          @click="searchDialogStore.selectItem(item)"
+          @mouseenter="searchDialogStore.activeIndex = index"
+        >
+          <Icon
+            :name="item.icon ?? 'lucide:file-text'"
+            class="text-muted-foreground size-4 shrink-0"
+          />
 
           <div class="min-w-0 flex-1">
             <div class="truncate">{{ item.title }}</div>
@@ -101,14 +125,18 @@ function onKeydown(event: KeyboardEvent) {
             {{ item.group }}
           </span>
 
-          <kbd v-if="displayHotkey(item)"
-            class="text-muted-foreground bg-muted rounded border px-1.5 py-0.5 text-[10px] font-medium">
+          <kbd
+            v-if="displayHotkey(item)"
+            class="text-muted-foreground bg-muted rounded border px-1.5 py-0.5 text-[10px] font-medium"
+          >
             {{ displayHotkey(item) }}
           </kbd>
         </button>
 
-        <div v-if="!searchDialogStore.isLoading && searchDialogStore.filteredItems.length === 0"
-          class="text-muted-foreground px-3 py-10 text-center text-sm">
+        <div
+          v-if="!searchDialogStore.isLoading && searchDialogStore.filteredItems.length === 0"
+          class="text-muted-foreground px-3 py-10 text-center text-sm"
+        >
           {{ searchDialogStore.emptyText }}
         </div>
       </div>

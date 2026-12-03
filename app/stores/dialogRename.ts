@@ -101,10 +101,7 @@ export const useRenameDialogStore = defineStore("renameDialog", () => {
       await callback?.(payload)
     } catch (err) {
       isSubmitting.value = false
-      error.value =
-        err instanceof Error
-          ? err.message
-          : String(err || "Gagal mengubah nama file.")
+      error.value = err instanceof Error ? err.message : String(err || "Gagal mengubah nama file.")
     }
   }
 

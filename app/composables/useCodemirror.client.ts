@@ -18,13 +18,7 @@ import { keymap } from "@codemirror/view"
 import { tags } from "@lezer/highlight"
 import { vim } from "@replit/codemirror-vim"
 import { EditorView, basicSetup } from "codemirror"
-import {
-  onBeforeUnmount,
-  shallowRef,
-  toValue,
-  watch,
-  type MaybeRefOrGetter,
-} from "vue"
+import { onBeforeUnmount, shallowRef, toValue, watch, type MaybeRefOrGetter } from "vue"
 import type { FileEntry } from "~/types/vault"
 
 export interface WikiCompletionItem {
@@ -91,9 +85,7 @@ export function buildWikiSuggestionsFromTree(
   })
 }
 
-function createCompletionSource(
-  getWikiSuggestions?: () => WikiCompletionItem[],
-) {
+function createCompletionSource(getWikiSuggestions?: () => WikiCompletionItem[]) {
   return (context: CompletionContext): CompletionResult | null => {
     const wikiMatch = context.matchBefore(/\[\[([^\]|]*)$/)
 
@@ -105,8 +97,7 @@ function createCompletionSource(
         .filter((item) => {
           if (!query) return true
           return (
-            item.label.toLowerCase().includes(query) ||
-            item.detail?.toLowerCase().includes(query)
+            item.label.toLowerCase().includes(query) || item.detail?.toLowerCase().includes(query)
           )
         })
         .sort((a, b) => {
@@ -146,9 +137,7 @@ function createCompletionSource(
       }
     }
 
-    const snippetMatch = context.matchBefore(
-      /(?:^|\s)(#|`|-|\*)[A-Za-z0-9\s-]*$/,
-    )
+    const snippetMatch = context.matchBefore(/(?:^|\s)(#|`|-|\*)[A-Za-z0-9\s-]*$/)
 
     if (!context.explicit && !snippetMatch) return null
 
@@ -221,25 +210,25 @@ export function createThemeExtensions(isDark: boolean) {
   const highlightStyle = HighlightStyle.define(
     isDark
       ? [
-        { tag: tags.heading1, color: "oklch(0.76 0.14 255)", fontWeight: "700" },
-        { tag: [tags.heading2, tags.heading3], color: "oklch(0.82 0.11 215)", fontWeight: "700" },
-        { tag: tags.strong, color: "oklch(0.78 0.15 55)", fontWeight: "700" },
-        { tag: tags.emphasis, color: "oklch(0.76 0.15 300)", fontStyle: "italic" },
-        { tag: tags.link, color: "oklch(0.82 0.13 175)", textDecoration: "underline" },
-        { tag: tags.url, color: "oklch(0.78 0.12 205)" },
-        { tag: tags.monospace, color: "oklch(0.82 0.14 145)" },
-        { tag: tags.comment, color: "var(--muted-foreground)", fontStyle: "italic" },
-      ]
+          { tag: tags.heading1, color: "oklch(0.76 0.14 255)", fontWeight: "700" },
+          { tag: [tags.heading2, tags.heading3], color: "oklch(0.82 0.11 215)", fontWeight: "700" },
+          { tag: tags.strong, color: "oklch(0.78 0.15 55)", fontWeight: "700" },
+          { tag: tags.emphasis, color: "oklch(0.76 0.15 300)", fontStyle: "italic" },
+          { tag: tags.link, color: "oklch(0.82 0.13 175)", textDecoration: "underline" },
+          { tag: tags.url, color: "oklch(0.78 0.12 205)" },
+          { tag: tags.monospace, color: "oklch(0.82 0.14 145)" },
+          { tag: tags.comment, color: "var(--muted-foreground)", fontStyle: "italic" },
+        ]
       : [
-        { tag: tags.heading1, color: "oklch(0.45 0.18 255)", fontWeight: "700" },
-        { tag: [tags.heading2, tags.heading3], color: "oklch(0.5 0.15 225)", fontWeight: "700" },
-        { tag: tags.strong, color: "oklch(0.52 0.18 45)", fontWeight: "700" },
-        { tag: tags.emphasis, color: "oklch(0.5 0.18 300)", fontStyle: "italic" },
-        { tag: tags.link, color: "oklch(0.48 0.15 180)", textDecoration: "underline" },
-        { tag: tags.url, color: "oklch(0.5 0.14 210)" },
-        { tag: tags.monospace, color: "oklch(0.48 0.15 145)" },
-        { tag: tags.comment, color: "var(--muted-foreground)", fontStyle: "italic" },
-      ],
+          { tag: tags.heading1, color: "oklch(0.45 0.18 255)", fontWeight: "700" },
+          { tag: [tags.heading2, tags.heading3], color: "oklch(0.5 0.15 225)", fontWeight: "700" },
+          { tag: tags.strong, color: "oklch(0.52 0.18 45)", fontWeight: "700" },
+          { tag: tags.emphasis, color: "oklch(0.5 0.18 300)", fontStyle: "italic" },
+          { tag: tags.link, color: "oklch(0.48 0.15 180)", textDecoration: "underline" },
+          { tag: tags.url, color: "oklch(0.5 0.14 210)" },
+          { tag: tags.monospace, color: "oklch(0.48 0.15 145)" },
+          { tag: tags.comment, color: "var(--muted-foreground)", fontStyle: "italic" },
+        ],
   )
 
   return [editorTheme, syntaxHighlighting(highlightStyle)]
@@ -265,16 +254,12 @@ export function useCodemirror(
       {
         key: "Tab",
         run: (editor) =>
-          completionStatus(editor.state) === "active"
-            ? acceptCompletion(editor)
-            : false,
+          completionStatus(editor.state) === "active" ? acceptCompletion(editor) : false,
       },
       {
         key: "Enter",
         run: (editor) =>
-          completionStatus(editor.state) === "active"
-            ? acceptCompletion(editor)
-            : false,
+          completionStatus(editor.state) === "active" ? acceptCompletion(editor) : false,
       },
       {
         key: "Ctrl-n",
@@ -297,9 +282,7 @@ export function useCodemirror(
     view.value?.destroy()
 
     const fallbackDoc =
-      typeof options.initialDoc === "function"
-        ? options.initialDoc()
-        : (options.initialDoc ?? "")
+      typeof options.initialDoc === "function" ? options.initialDoc() : (options.initialDoc ?? "")
     const doc = pendingDoc ?? fallbackDoc
 
     const state = EditorState.create({

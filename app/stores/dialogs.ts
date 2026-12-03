@@ -23,10 +23,7 @@ export const useDialogStore = defineStore("dialog", () => {
     resolve?.(result)
   }
 
-  function open(
-    text: string,
-    options: ConfirmDialogOptions = {},
-  ): Promise<boolean> {
+  function open(text: string, options: ConfirmDialogOptions = {}): Promise<boolean> {
     if (resolver) {
       settle(false)
     }

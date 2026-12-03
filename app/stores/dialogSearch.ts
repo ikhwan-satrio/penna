@@ -11,9 +11,7 @@ export const useDialogSearchStore = defineStore("dialog-search", () => {
   const emptyText = ref("No results found.")
 
   let onSelectHandler: ((item: SearchItem) => void) | null = null
-  let onSearchHandler:
-    | ((query: string) => SearchItem[] | Promise<SearchItem[]>)
-    | null = null
+  let onSearchHandler: ((query: string) => SearchItem[] | Promise<SearchItem[]>) | null = null
   let requestId = 0
 
   const activeItem = computed(() => items.value[activeIndex.value] ?? null)
