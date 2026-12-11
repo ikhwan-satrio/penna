@@ -97,6 +97,56 @@ jobs:
             bunx tauri android init --ci --skip-targets-install
           fi
 
+      # `tauri android init` membuat icon-nya sendiri dan mengabaikan
+      # src-tauri/icons/android hasil `tauri icon`, jadi salin manual.
+      - name: Sinkronkan icon Android dari hasil tauri icon
+        shell: bash
+        run: |
+          set -euo pipefail
+
+          SRC=src-tauri/icons/android
+          RES=src-tauri/gen/android/app/src/main/res
+
+          test -d "$SRC" || { echo "$SRC tidak ada — jalankan: bunx tauri icon" >&2; exit 1; }
+          test -d "$RES" || { echo "$RES tidak ada" >&2; exit 1; }
+
+          rm -rf "$RES"/mipmap-*
+          cp -r "$SRC"/mipmap-*/ "$RES/"
+          # Adaptive icon (mipmap-anydpi-v26) mereferensikan color ini.
+          cp -f "$SRC/values/ic_launcher_background.xml" "$RES/values/"
+
+          echo "icon disinkronkan:"
+          find "$RES" -name 'ic_launcher*' | sort
+
+      # enableEdgeToEdge() membuat konten gambar di belakang poni (status bar)
+      # dan bibir hp (navigation bar). Android 15+ memaksa edge-to-edge untuk
+      # targetSdk 35+, jadi satu-satunya jalan adalah menangani WindowInsets.
+      # Kodenya di scripts/android/MainActivity.kt supaya bisa di-review.
+      - name: Atur insets agar konten tidak tertutup poni dan bibir hp
+        shell: bash
+        run: |
+          set -euo pipefail
+
+          TPL=scripts/android/MainActivity.kt
+          MAIN="$(find src-tauri/gen/android -name MainActivity.kt -type f | head -n1)"
+          if [ -z "$MAIN" ]; then
+            echo "MainActivity.kt tidak ditemukan" >&2
+            exit 1
+          fi
+          if [ ! -f "$TPL" ]; then
+            echo "$TPL tidak ada" >&2
+            exit 1
+          fi
+
+          PKG="$(sed -n 's/^package //p' "$MAIN" | head -n1)"
+          if [ -z "$PKG" ]; then
+            echo "nama package tidak terbaca dari $MAIN" >&2
+            exit 1
+          fi
+
+          sed "s|{{PACKAGE}}|$PKG|g" "$TPL" > "$MAIN"
+          echo "ditulis: $MAIN (package $PKG)"
+
       - name: Unggah proyek Android sebagai artifact
         # Diunggah sebelum build supaya bersih (tanpa folder build/) —
         # artifact inilah yang di-download lalu di-commit ke repo.
