@@ -1,0 +1,195 @@
+name: Build Android
+
+on:
+  workflow_call:
+    inputs:
+      tag:
+        description: "Tag rilis (contoh: v1.5.3)"
+        required: true
+        type: string
+      version:
+        description: "Versi rilis tanpa prefix v"
+        required: true
+        type: string
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: "Tag rilis (contoh: v1.5.3)"
+        required: true
+        type: string
+      version:
+        description: "Versi rilis tanpa prefix v"
+        required: true
+        type: string
+
+permissions:
+  contents: write
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    env:
+      # Dipakai di `if` langkah signing. Secret memang hanya bisa dibaca lewat
+      # context, jadi nilainya dikeluarkan ke env dulu.
+      HAS_ANDROID_KEYSTORE: ${{ secrets.ANDROID_KEYSTORE_BASE64 != '' }}
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - name: Setup Java
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "17"
+
+      - name: Setup build environment
+        uses: ./.github/actions/setup-build
+        with:
+          version: ${{ inputs.version }}
+          rust-targets: aarch64-linux-android,armv7-linux-androideabi,x86_64-linux-android,i686-linux-android
+
+      - name: Konfigurasi Android SDK dan NDK
+        shell: bash
+        run: |
+          set -euo pipefail
+
+          # Runner GitHub sudah menyertakan Android SDK; jangan pakai
+          # android-actions/setup-android karena default paketnya (`tools`)
+          # sudah dihapus Google dan membuat sdkmanager gagal.
+          SDK="${ANDROID_HOME:-/usr/local/lib/android/sdk}"
+          SDKMANAGER="$SDK/cmdline-tools/latest/bin/sdkmanager"
+          if [ ! -x "$SDKMANAGER" ]; then
+            SDKMANAGER="$(find "$SDK/cmdline-tools" -name sdkmanager -type f 2>/dev/null | head -n1)"
+          fi
+          if [ -z "$SDKMANAGER" ] || [ ! -x "$SDKMANAGER" ]; then
+            echo "sdkmanager tidak ditemukan di $SDK" >&2
+            exit 1
+          fi
+
+          # NDK sudah dibundel runner; hanya install kalau memang tidak ada.
+          NDK="${ANDROID_NDK_LATEST_HOME:-}"
+          if [ -z "$NDK" ] || [ ! -d "$NDK" ]; then
+            yes | "$SDKMANAGER" --licenses >/dev/null || true
+            "$SDKMANAGER" --install "ndk;27.0.12077973"
+            NDK="$SDK/ndk/27.0.12077973"
+          fi
+
+          {
+            echo "ANDROID_HOME=$SDK"
+            echo "ANDROID_SDK_ROOT=$SDK"
+            echo "NDK_HOME=$NDK"
+            echo "ANDROID_NDK_HOME=$NDK"
+          } >> "$GITHUB_ENV"
+
+          echo "SDK=$SDK"
+          echo "NDK=$NDK"
+
+      - name: Generate proyek Android bila belum ada
+        shell: bash
+        run: |
+          set -euo pipefail
+
+          if [ -f src-tauri/gen/android/settings.gradle.kts ]; then
+            echo "src-tauri/gen/android sudah ada, lewati init"
+          else
+            bunx tauri android init --ci --skip-targets-install
+          fi
+
+      - name: Unggah proyek Android sebagai artifact
+        # Diunggah sebelum build supaya bersih (tanpa folder build/) —
+        # artifact inilah yang di-download lalu di-commit ke repo.
+        uses: actions/upload-artifact@v4
+        with:
+          name: android-project
+          path: src-tauri/gen/android
+          retention-days: 7
+          if-no-files-found: error
+
+      - name: Siapkan signing Android
+        if: env.HAS_ANDROID_KEYSTORE == 'true'
+        shell: bash
+        env:
+          ANDROID_KEYSTORE_BASE64: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
+          ANDROID_KEYSTORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
+          ANDROID_KEY_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
+          ANDROID_KEY_PASSWORD: ${{ secrets.ANDROID_KEY_PASSWORD }}
+        run: |
+          set -euo pipefail
+
+          # Gradle project hasil `tauri android init` tidak membaca
+          # keystore.properties, jadi APK ditandatangani manual setelah build
+          # dengan apksigner. Keystore hanya hidup di $RUNNER_TEMP.
+          printf '%s' "$ANDROID_KEYSTORE_BASE64" | base64 -d > "$RUNNER_TEMP/release-keystore.jks"
+          echo "keystore siap di $RUNNER_TEMP/release-keystore.jks"
+
+      - name: Build frontend
+        run: bun run build
+
+      - name: Build APK
+        run: bunx tauri android build --apk
+
+      - name: Tandatangani APK
+        if: env.HAS_ANDROID_KEYSTORE == 'true'
+        shell: bash
+        env:
+          ANDROID_KEYSTORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
+          ANDROID_KEY_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
+          ANDROID_KEY_PASSWORD: ${{ secrets.ANDROID_KEY_PASSWORD }}
+        run: |
+          set -euo pipefail
+
+          BT="$(find "$ANDROID_HOME/build-tools" -mindepth 1 -maxdepth 1 -type d | sort -V | tail -n1)"
+          if [ -z "$BT" ]; then
+            echo "build-tools tidak ditemukan di $ANDROID_HOME" >&2
+            exit 1
+          fi
+          KS="$RUNNER_TEMP/release-keystore.jks"
+          KEY_PASS="${ANDROID_KEY_PASSWORD:-$ANDROID_KEYSTORE_PASSWORD}"
+
+          mapfile -t unsigned < <(find src-tauri/gen/android/app/build/outputs/apk -name '*-unsigned.apk' -type f | sort)
+          if [ "${#unsigned[@]}" -eq 0 ]; then
+            echo "tidak ada APK unsigned untuk ditandatangani" >&2
+            exit 1
+          fi
+
+          for apk in "${unsigned[@]}"; do
+            out="${apk%-unsigned.apk}.apk"
+            "$BT/zipalign" -f -p 4 "$apk" "$RUNNER_TEMP/aligned.apk"
+            "$BT/apksigner" sign \
+              --ks "$KS" \
+              --ks-pass "pass:$ANDROID_KEYSTORE_PASSWORD" \
+              --key-alias "$ANDROID_KEY_ALIAS" \
+              --key-pass "pass:$KEY_PASS" \
+              --out "$out" \
+              "$RUNNER_TEMP/aligned.apk"
+            "$BT/apksigner" verify --verbose "$out"
+            # Buang versi unsigned supaya tidak ikut terunggah dua kali.
+            rm -f "$apk"
+            echo "ditandatangani: $out"
+          done
+
+      - name: Unggah APK sebagai artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: penna-android-apk
+          path: src-tauri/gen/android/app/build/outputs/apk/**/*.apk
+          retention-days: 7
+          if-no-files-found: error
+
+      - name: Unggah APK ke rilis
+        shell: bash
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          TAG: ${{ inputs.tag }}
+        run: |
+          set -euo pipefail
+
+          mapfile -t apks < <(find src-tauri/gen/android/app/build/outputs/apk -name '*.apk' -type f | sort)
+          if [ "${#apks[@]}" -eq 0 ]; then
+            echo "tidak ada APK yang dihasilkan" >&2
+            exit 1
+          fi
+
+          bash scripts/release-upload.sh "$TAG" "${apks[@]}"
