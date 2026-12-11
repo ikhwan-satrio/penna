@@ -1,0 +1,82 @@
+name: Build Linux
+
+on:
+  workflow_call:
+    inputs:
+      tag:
+        description: "Tag rilis (contoh: v1.5.3)"
+        required: true
+        type: string
+      version:
+        description: "Versi rilis tanpa prefix v"
+        required: true
+        type: string
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: "Tag rilis (contoh: v1.5.3)"
+        required: true
+        type: string
+      version:
+        description: "Versi rilis tanpa prefix v"
+        required: true
+        type: string
+
+permissions:
+  contents: write
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - name: Setup build environment
+        uses: ./.github/actions/setup-build
+        with:
+          version: ${{ inputs.version }}
+
+      - name: Install system dependencies
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y \
+            libgtk-3-dev \
+            libwebkit2gtk-4.1-dev \
+            libayatana-appindicator3-dev \
+            librsvg2-dev
+
+      - name: Build Tauri app dan unggah ke rilis
+        uses: tauri-apps/tauri-action@v0
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        with:
+          tagName: ${{ inputs.tag }}
+          releaseName: ${{ inputs.tag }}
+          releaseDraft: false
+          prerelease: false
+
+      - name: Kumpulkan paket Debian untuk pembaruan flake
+        id: deb
+        shell: bash
+        run: |
+          set -euo pipefail
+
+          DEB=$(find src-tauri/target/release/bundle/deb -maxdepth 1 -name "*.deb" | head -n 1)
+          if [[ -z "$DEB" ]]; then
+            echo "tidak menemukan .deb di src-tauri/target/release/bundle/deb" >&2
+            exit 1
+          fi
+
+          echo "path=$DEB" >> "$GITHUB_OUTPUT"
+          echo "berhasil: $(basename "$DEB")"
+
+      - name: Unggah paket Debian sebagai artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: debian-package
+          path: ${{ steps.deb.outputs.path }}
+          retention-days: 1
+          if-no-files-found: error

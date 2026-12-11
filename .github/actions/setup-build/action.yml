@@ -1,0 +1,41 @@
+name: Setup build environment
+description: Bun, Rust, frontend dependencies, dan sinkronisasi versi rilis
+
+inputs:
+  version:
+    description: "Versi rilis tanpa prefix v (contoh: 1.5.3)"
+    required: true
+  rust-targets:
+    description: "Target Rust tambahan, dipisah koma"
+    required: false
+    default: ""
+
+runs:
+  using: composite
+  steps:
+    - name: Setup Bun
+      uses: oven-sh/setup-bun@v1
+
+    - name: Setup Rust
+      uses: dtolnay/rust-toolchain@stable
+
+    - name: Add Rust targets
+      if: inputs.rust-targets != ''
+      shell: bash
+      env:
+        RUST_TARGETS: ${{ inputs.rust-targets }}
+      run: tr ',' ' ' <<<"$RUST_TARGETS" | xargs rustup target add
+
+    - name: Install frontend dependencies
+      shell: bash
+      run: bun install
+
+    - name: Sync release version
+      shell: bash
+      env:
+        RELEASE_VERSION: ${{ inputs.version }}
+      run: |
+        set -euo pipefail
+        PY=python3
+        command -v python3 >/dev/null 2>&1 || PY=python
+        "$PY" scripts/sync-version.py "$RELEASE_VERSION"

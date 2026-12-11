@@ -24,7 +24,10 @@ export default defineNuxtConfig({
   },
   icon: {
     clientBundle: {
-      scan: true,
+      scan: {
+        // `.ts` tidak ada di default glob, padahal useCommands.ts/useNoteActions.ts pakai icon
+        globInclude: ["**/*.{vue,jsx,tsx,ts,md,mdc,mdx,yml,yaml}"],
+      },
     },
   },
   vite: {

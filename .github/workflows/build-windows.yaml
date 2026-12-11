@@ -1,0 +1,50 @@
+name: Build Windows
+
+on:
+  workflow_call:
+    inputs:
+      tag:
+        description: "Tag rilis (contoh: v1.5.3)"
+        required: true
+        type: string
+      version:
+        description: "Versi rilis tanpa prefix v"
+        required: true
+        type: string
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: "Tag rilis (contoh: v1.5.3)"
+        required: true
+        type: string
+      version:
+        description: "Versi rilis tanpa prefix v"
+        required: true
+        type: string
+
+permissions:
+  contents: write
+
+jobs:
+  build:
+    runs-on: windows-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - name: Setup build environment
+        uses: ./.github/actions/setup-build
+        with:
+          version: ${{ inputs.version }}
+
+      - name: Build Tauri app dan unggah ke rilis
+        uses: tauri-apps/tauri-action@v0
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        with:
+          tagName: ${{ inputs.tag }}
+          releaseName: ${{ inputs.tag }}
+          releaseDraft: false
+          prerelease: false
