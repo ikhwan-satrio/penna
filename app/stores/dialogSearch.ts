@@ -13,6 +13,7 @@ export const useDialogSearchStore = defineStore("dialog-search", () => {
   let onSelectHandler: ((item: SearchItem) => void) | null = null
   let onSearchHandler: ((query: string) => SearchItem[] | Promise<SearchItem[]>) | null = null
   let requestId = 0
+  let resolver: ((item: SearchItem | null) => void) | null = null
 
   const activeItem = computed(() => items.value[activeIndex.value] ?? null)
 
@@ -69,17 +70,26 @@ export const useDialogSearchStore = defineStore("dialog-search", () => {
     activeIndex.value = (activeIndex.value + delta + total) % total
   }
 
+  function settle(result: SearchItem | null) {
+    const resolve = resolver
+    resolver = null
+    resolve?.(result)
+  }
+
   function selectItem(item?: SearchItem) {
     const target = item ?? filteredItems.value[activeIndex.value]
     if (!target) return
 
     const handler = onSelectHandler
-    close()
+    settle(target)
+    isOpen.value = false
+    requestId += 1
     handler?.(target)
   }
 
-  async function openWith(config: SearchConfig) {
-    onSelectHandler = config.onSelect
+  async function openWith(config: SearchConfig): Promise<SearchItem | null> {
+    settle(null)
+    onSelectHandler = config.onSelect ?? null
 
     const searchHandler = config.onSearch ?? null
     const queryChanged = query.value !== ""
@@ -90,22 +100,29 @@ export const useDialogSearchStore = defineStore("dialog-search", () => {
     placeholder.value = config.placeholder ?? "Search..."
     emptyText.value = config.emptyText ?? "No results found."
     items.value = config.items ?? []
+
+    const pending = new Promise<SearchItem | null>((resolve) => {
+      resolver = resolve
+    })
+
     isOpen.value = true
     onSearchHandler = searchHandler
 
-    if (!searchHandler) return
-
-    if (queryChanged) {
-      isLoading.value = true
-      return
+    if (searchHandler) {
+      if (queryChanged) {
+        isLoading.value = true
+      } else {
+        await runSearch("")
+      }
     }
 
-    await runSearch("")
+    return pending
   }
 
   function close() {
     isOpen.value = false
     requestId += 1
+    settle(null)
   }
 
   return {

@@ -1,8 +1,10 @@
 <script setup lang="ts">
+import { useSidebar } from "~/components/ui/sidebar"
 import type { FileEntry } from "~/types/vault"
 
 const { vaultPath, vaultName, fileTree, loading, error, noteCount } = useVault()
 const { openVault, refreshVault, openNote, newNote, openSettings } = useNoteActions()
+const { isMobile, setOpenMobile } = useSidebar()
 
 const search = ref("")
 
@@ -25,7 +27,17 @@ function filterTree(entries: FileEntry[], query: string): FileEntry[] {
   })
 }
 
+function dismissMobileSidebar() {
+  if (isMobile.value) setOpenMobile(false)
+}
+
+function runAndDismiss(action: () => void | Promise<void>) {
+  dismissMobileSidebar()
+  void action()
+}
+
 function onOpen(entry: FileEntry) {
+  dismissMobileSidebar()
   void openNote(entry)
 }
 </script>
@@ -35,7 +47,7 @@ function onOpen(entry: FileEntry) {
     <UiSidebarHeader>
       <UiSidebarMenu>
         <UiSidebarMenuItem>
-          <UiSidebarMenuButton size="lg" tooltip="Open vault" @click="openVault">
+          <UiSidebarMenuButton size="lg" tooltip="Open vault" @click="runAndDismiss(openVault)">
             <div
               class="bg-primary text-primary-foreground flex aspect-square size-8 shrink-0 items-center justify-center rounded-lg"
             >
@@ -119,13 +131,13 @@ function onOpen(entry: FileEntry) {
     <UiSidebarFooter>
       <UiSidebarMenu>
         <UiSidebarMenuItem>
-          <UiSidebarMenuButton tooltip="New note" @click="newNote">
+          <UiSidebarMenuButton tooltip="New note" @click="runAndDismiss(newNote)">
             <Icon name="lucide:plus" />
             <span>New note</span>
           </UiSidebarMenuButton>
         </UiSidebarMenuItem>
         <UiSidebarMenuItem>
-          <UiSidebarMenuButton tooltip="Open vault" @click="openVault">
+          <UiSidebarMenuButton tooltip="Open vault" @click="runAndDismiss(openVault)">
             <Icon name="lucide:folder-open" />
             <span>Open vault</span>
           </UiSidebarMenuButton>
@@ -141,7 +153,7 @@ function onOpen(entry: FileEntry) {
           </UiSidebarMenuButton>
         </UiSidebarMenuItem>
         <UiSidebarMenuItem>
-          <UiSidebarMenuButton tooltip="Settings" @click="openSettings">
+          <UiSidebarMenuButton tooltip="Settings" @click="runAndDismiss(openSettings)">
             <Icon name="lucide:settings" />
             <span>Settings</span>
           </UiSidebarMenuButton>

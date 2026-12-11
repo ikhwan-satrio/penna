@@ -151,16 +151,16 @@ export function useNoteActions() {
 
   async function openVault() {
     const previous = vault.vaultPath.value
-    await vault.chooseVault()
+    const picked = await vault.chooseVault()
 
     if (vault.error.value) {
       toast.error(vault.error.value)
       return
     }
 
-    if (vault.vaultPath.value && vault.vaultPath.value !== previous) {
+    if (picked && picked !== previous) {
       tabsStore.reset()
-      toast.success(`Opened vault "${vault.vaultName.value ?? vault.vaultPath.value}"`)
+      toast.success(`Opened vault "${vault.vaultName.value ?? picked}"`)
     }
   }
 

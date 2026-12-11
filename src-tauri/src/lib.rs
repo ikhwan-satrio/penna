@@ -1,8 +1,9 @@
 mod modules;
 
-use modules::{fs, search, vault};
+use modules::{fs, helper, search, vault};
 
 #[cfg_attr(mobile, tauri::mobile_entry_point)]
+#[allow(clippy::large_unopt_stack_frames)]
 pub fn run() {
     tauri::Builder::default()
         .plugin(tauri_plugin_dialog::init())
@@ -11,8 +12,11 @@ pub fn run() {
         .plugin(tauri_plugin_shell::init())
         .setup(|_app| Ok(()))
         .invoke_handler(tauri::generate_handler![
+            helper::get_platform,
             vault::get_vault_path,
             vault::set_vault_path,
+            vault::list_vaults,
+            vault::create_vault,
             fs::get_file_tree,
             fs::read_file,
             fs::write_file,

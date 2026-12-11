@@ -3,6 +3,7 @@ import { getCurrentWindow } from "@tauri-apps/api/window"
 
 const tabsStore = useTabsStore()
 const { refresh } = useVault()
+const { loadPlatform } = useTauri()
 
 const isQuitting = ref(false)
 const isHandlingClose = ref(false)
@@ -11,6 +12,7 @@ let unlistenClose: (() => void) | undefined
 useGlobalHotkeys()
 
 onMounted(() => {
+  void loadPlatform()
   refresh()
   tabsStore.hydrate()
 })

@@ -1,3 +1,4 @@
+import type { SearchItem } from "~/types/search"
 import type { FileEntry } from "~/types/vault"
 
 function toErrorMessage(error: unknown) {
@@ -15,6 +16,10 @@ function flattenFiles(entries: FileEntry[]): FileEntry[] {
   return entries.flatMap((entry) => (entry.is_dir ? flattenFiles(entry.children ?? []) : [entry]))
 }
 
+function baseName(path: string): string {
+  return path.split(/[\\/]/).filter(Boolean).pop() ?? path
+}
+
 function findFile(entries: FileEntry[], path: string): FileEntry | null {
   for (const entry of entries) {
     if (entry.is_dir) {
@@ -30,7 +35,7 @@ function findFile(entries: FileEntry[], path: string): FileEntry | null {
 }
 
 export function useVault() {
-  const { isTauri } = useTauri()
+  const { isTauri, isMobilePlatform, loadPlatform } = useTauri()
 
   const vaultPath = useState<string | null>("penna:vault-path", () => null)
   const fileTree = useState<FileEntry[]>("penna:file-tree", () => [])
@@ -39,7 +44,7 @@ export function useVault() {
 
   const vaultName = computed(() => {
     if (!vaultPath.value) return null
-    return vaultPath.value.split(/[\\/]/).filter(Boolean).pop() ?? vaultPath.value
+    return baseName(vaultPath.value)
   })
 
   const noteCount = computed(() => flattenFiles(fileTree.value).length)
@@ -67,13 +72,73 @@ export function useVault() {
     }
   }
 
-  async function chooseVault() {
+  async function chooseVaultInApp(): Promise<string | null> {
+    const dialog = useDialogSearchStore()
+    const existing = await invokeTauri<string[]>("list_vaults")
+
+    const picked = await dialog.openWith({
+      placeholder: "Type a name to create a vault, or pick one below",
+      emptyText: "No matching vaults. Type a name to create one.",
+      onSearch(rawQuery) {
+        const query = rawQuery.trim()
+        const needle = query.toLowerCase()
+
+        const items: SearchItem[] = existing
+          .map((path) => ({ path, name: baseName(path) }))
+          .filter(({ name }) => !needle || name.toLowerCase().includes(needle))
+          .map(({ path, name }) => ({
+            id: path,
+            title: name,
+            subtitle: path,
+            group: "Vault",
+            icon: "lucide:folder",
+          }))
+
+        const alreadyExists = existing.some((path) => baseName(path).toLowerCase() === needle)
+
+        if (query && !alreadyExists) {
+          items.unshift({
+            id: `create:${query}`,
+            title: query,
+            subtitle: "Create a new vault with this name",
+            group: "New",
+            icon: "lucide:folder-plus",
+            meta: { action: "create", name: query },
+          })
+        }
+
+        return items
+      },
+    })
+
+    if (!picked) return null
+
+    const meta = picked.meta
+    const shouldCreate = meta !== undefined && meta.action === "create"
+    const path = shouldCreate
+      ? await invokeTauri<string>("create_vault", { name: String(meta?.name ?? "") })
+      : picked.id
+
+    await invokeTauri("set_vault_path", { path })
+    await refresh()
+    return error.value ? null : vaultPath.value
+  }
+
+  async function chooseVault(): Promise<string | null> {
     if (!isTauri.value) {
       error.value = "The folder picker is only available in the desktop app."
-      return
+      return null
     }
 
+    error.value = null
+
     try {
+      await loadPlatform()
+
+      if (isMobilePlatform.value) {
+        return await chooseVaultInApp()
+      }
+
       const { open } = await import("@tauri-apps/plugin-dialog")
       const selected = await open({
         directory: true,
@@ -81,12 +146,14 @@ export function useVault() {
         title: "Choose a notes vault folder",
       })
 
-      if (typeof selected !== "string") return
+      if (typeof selected !== "string") return null
 
       await invokeTauri("set_vault_path", { path: selected })
       await refresh()
+      return error.value ? null : vaultPath.value
     } catch (cause) {
       error.value = toErrorMessage(cause)
+      return null
     }
   }
 

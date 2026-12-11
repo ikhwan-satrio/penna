@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { useMediaQuery } from "@vueuse/core"
 import { toast } from "vue-sonner"
 import { buildWikiSuggestionsFromTree } from "~/composables/useCodemirror.client"
 import { useNoteActions } from "~/composables/useNoteActions"
@@ -33,6 +34,11 @@ const wordCount = computed(() => {
 
 const wikiSuggestions = computed(() =>
   buildWikiSuggestionsFromTree(vault.fileTree.value, resolvedPath.value),
+)
+
+const isNarrowScreen = useMediaQuery("(max-width: 767px)")
+const activeSplitDirection = computed(() =>
+  isNarrowScreen.value ? "vertical" : workspaceStore.splitDirection,
 )
 
 const formattedPreview = computed(() => {
@@ -169,7 +175,7 @@ onUnmounted(() => {
       </UiToggleGroup>
 
       <UiButton
-        v-if="workspaceStore.isSplit"
+        v-if="workspaceStore.isSplit && !isNarrowScreen"
         variant="ghost"
         size="icon-sm"
         :title="
@@ -244,11 +250,7 @@ onUnmounted(() => {
           <AppPreview :content="formattedPreview" class="h-full" />
         </div>
 
-        <UiResizablePanelGroup
-          v-else
-          :direction="workspaceStore.splitDirection"
-          class="h-full min-h-0"
-        >
+        <UiResizablePanelGroup v-else :direction="activeSplitDirection" class="h-full min-h-0">
           <UiResizablePanel :default-size="50" :min-size="20" class="min-h-0">
             <ClientOnly>
               <AppEditor v-model="content" :wiki-suggestions="wikiSuggestions" class="h-full" />

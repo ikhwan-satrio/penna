@@ -8,6 +8,11 @@ pub struct AppConfig {
     pub vault_path: Option<String>,
 }
 
+#[tauri::command]
+pub fn get_platform() -> String {
+    std::env::consts::OS.to_string()
+}
+
 pub fn get_config_path(app: &tauri::AppHandle) -> PathBuf {
     let config_dir = app
         .path()

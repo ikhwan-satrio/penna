@@ -15,5 +15,5 @@ export interface SearchConfig {
   emptyText?: string
   items?: SearchItem[]
   onSearch?: (query: string) => SearchItem[] | Promise<SearchItem[]>
-  onSelect: (item: SearchItem) => void
+  onSelect?: (item: SearchItem) => void
 }

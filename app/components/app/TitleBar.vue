@@ -1,5 +1,6 @@
 <script setup lang="ts">
-const { isTauri, minimize, toggleMaximize, close, isMaximized, onResized } = useTauri()
+const { isTauri, isMobilePlatform, minimize, toggleMaximize, close, isMaximized, onResized } =
+  useTauri()
 const { saveActiveNote, toggleTheme } = useNoteActions()
 const { openCommandPalette } = useCommands()
 const tabsStore = useTabsStore()
@@ -98,7 +99,7 @@ onUnmounted(() => unlistenResize?.())
         <Icon v-else name="lucide:moon" />
       </UiButton>
 
-      <template v-if="isTauri">
+      <template v-if="isTauri && !isMobilePlatform">
         <span class="bg-border mx-1 h-4 w-px" />
 
         <button
