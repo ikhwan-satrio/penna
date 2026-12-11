@@ -160,7 +160,7 @@ jobs:
             "$BT/apksigner" sign \
               --ks "$KS" \
               --ks-pass "pass:$ANDROID_KEYSTORE_PASSWORD" \
-              --key-alias "$ANDROID_KEY_ALIAS" \
+              --ks-key-alias "$ANDROID_KEY_ALIAS" \
               --key-pass "pass:$KEY_PASS" \
               --out "$out" \
               "$RUNNER_TEMP/aligned.apk"
