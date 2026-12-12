@@ -1,10 +1,17 @@
 <script setup lang="ts">
 import { useSidebar } from "~/components/ui/sidebar"
+import { useDialogSearchStore } from "~/stores/dialogSearch"
+import { useDialogStore } from "~/stores/dialogs"
+import { useRenameDialogStore } from "~/stores/dialogRename"
 import type { FileEntry } from "~/types/vault"
 
 const { vaultPath, vaultName, fileTree, loading, error, noteCount } = useVault()
 const { openVault, refreshVault, openNote, newNote, openSettings } = useNoteActions()
-const { isMobile, setOpenMobile } = useSidebar()
+const { isMobile, open, openMobile, setOpen, setOpenMobile } = useSidebar()
+
+const confirmDialog = useDialogStore()
+const renameDialog = useRenameDialogStore()
+const searchDialog = useDialogSearchStore()
 
 const search = ref("")
 
@@ -28,7 +35,16 @@ function filterTree(entries: FileEntry[], query: string): FileEntry[] {
 }
 
 function dismissMobileSidebar() {
-  if (isMobile.value) setOpenMobile(false)
+  if (isMobile.value && openMobile.value) setOpenMobile(false)
+}
+
+function dismissSidebar() {
+  if (isMobile.value) {
+    dismissMobileSidebar()
+    return
+  }
+
+  if (open.value) setOpen(false)
 }
 
 function runAndDismiss(action: () => void | Promise<void>) {
@@ -40,6 +56,13 @@ function onOpen(entry: FileEntry) {
   dismissMobileSidebar()
   void openNote(entry)
 }
+
+watch(
+  () => confirmDialog.isOpen || renameDialog.isOpen || searchDialog.isOpen,
+  (anyOpen) => {
+    if (anyOpen) dismissSidebar()
+  },
+)
 </script>
 
 <template>
