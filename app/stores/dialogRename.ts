@@ -9,16 +9,24 @@ export interface RenameResult {
 
 type RenameSuccessCallback = (result: RenameResult) => void | Promise<void>
 
-function buildRenamedRelativePath(oldPath: string, rawInput: string): string {
+function buildRenamedRelativePath(oldPath: string, rawInput: string, isDir: boolean): string {
   const trimmed = rawInput.trim()
   const hasExt = /\.(md|markdown|txt)$/i.test(trimmed)
-  const targetName = hasExt ? trimmed : `${trimmed}.md`
+  const targetName = isDir ? trimmed : hasExt ? trimmed : `${trimmed}.md`
 
   const normalized = oldPath.replace(/\\/g, "/")
   const lastSlash = normalized.lastIndexOf("/")
   const dir = lastSlash >= 0 ? normalized.slice(0, lastSlash + 1) : ""
 
   return `${dir}${targetName}`
+}
+
+function validateName(rawInput: string): string | null {
+  const trimmed = rawInput.trim()
+  if (!trimmed) return "Name cannot be empty."
+  if (/[\\/]/.test(trimmed)) return "Name cannot contain slashes."
+  if (trimmed === "." || trimmed === "..") return "That name is not allowed."
+  return null
 }
 
 export const useRenameDialogStore = defineStore("renameDialog", () => {
@@ -32,7 +40,7 @@ export const useRenameDialogStore = defineStore("renameDialog", () => {
 
   function open(entry: FileEntry, onSuccess?: RenameSuccessCallback) {
     target.value = entry
-    input.value = entry.name.replace(/\.(md|markdown|txt)$/i, "")
+    input.value = entry.is_dir ? entry.name : entry.name.replace(/\.(md|markdown|txt)$/i, "")
     error.value = null
     isSubmitting.value = false
     onSuccessCallback = onSuccess ?? null
@@ -65,12 +73,13 @@ export const useRenameDialogStore = defineStore("renameDialog", () => {
     if (!entry || isSubmitting.value) return
 
     const trimmed = input.value.trim()
-    if (!trimmed) {
-      error.value = "Nama file tidak boleh kosong."
+    const validationError = validateName(trimmed)
+    if (validationError) {
+      error.value = validationError
       return
     }
 
-    const newPath = buildRenamedRelativePath(entry.path, trimmed)
+    const newPath = buildRenamedRelativePath(entry.path, trimmed, entry.is_dir)
     if (newPath === entry.path) {
       close()
       return
@@ -101,7 +110,7 @@ export const useRenameDialogStore = defineStore("renameDialog", () => {
       await callback?.(payload)
     } catch (err) {
       isSubmitting.value = false
-      error.value = err instanceof Error ? err.message : String(err || "Gagal mengubah nama file.")
+      error.value = err instanceof Error ? err.message : String(err || "Could not rename.")
     }
   }
 

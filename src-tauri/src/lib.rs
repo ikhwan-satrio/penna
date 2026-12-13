@@ -21,6 +21,7 @@ pub fn run() {
             fs::read_file,
             fs::write_file,
             fs::create_file,
+            fs::create_folder,
             fs::delete_file,
             fs::rename_file,
             search::get_wiki_link_candidates,

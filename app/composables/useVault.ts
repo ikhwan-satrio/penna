@@ -200,6 +200,12 @@ export function useVault() {
     )
   }
 
+  async function createFolder(relativePath: string): Promise<void> {
+    assertDesktop()
+    await invokeTauri("create_folder", { relativePath })
+    await refresh()
+  }
+
   return {
     isTauri,
     vaultPath,
@@ -213,5 +219,6 @@ export function useVault() {
     readNote,
     writeNote,
     createNote,
+    createFolder,
   }
 }

@@ -1,6 +1,6 @@
 use serde::{Deserialize, Serialize};
 use std::fs;
-use std::path::PathBuf;
+use std::path::{Component, Path, PathBuf};
 
 use super::helper::load_config;
 
@@ -86,6 +86,27 @@ pub fn create_file(app: tauri::AppHandle, relative_path: String) -> Result<(), S
         fs::create_dir_all(parent).map_err(|e| e.to_string())?;
     }
     fs::write(&path, "").map_err(|e| e.to_string())
+}
+
+#[tauri::command]
+pub fn create_folder(app: tauri::AppHandle, relative_path: String) -> Result<(), String> {
+    let config = load_config(&app);
+    let vault = config.vault_path.ok_or("Vault path not set")?;
+    let relative = relative_path.trim();
+    if relative.is_empty() {
+        return Err("Folder name cannot be empty".into());
+    }
+
+    let rel = Path::new(relative);
+    if rel.is_absolute() || rel.components().any(|c| matches!(c, Component::ParentDir)) {
+        return Err("Invalid folder path".into());
+    }
+
+    let path = PathBuf::from(&vault).join(rel);
+    if path.exists() {
+        return Err("A file or folder with that name already exists".into());
+    }
+    fs::create_dir_all(&path).map_err(|e| e.to_string())
 }
 
 #[tauri::command]

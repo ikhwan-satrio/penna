@@ -3,11 +3,14 @@ import { useSidebar } from "~/components/ui/sidebar"
 import { useDialogSearchStore } from "~/stores/dialogSearch"
 import { useDialogStore } from "~/stores/dialogs"
 import { useRenameDialogStore } from "~/stores/dialogRename"
+import type { RenameResult } from "~/stores/dialogRename"
+import { useTabsStore } from "~/stores/tabs"
 import type { FileEntry } from "~/types/vault"
 
 const { vaultPath, vaultName, fileTree, loading, error, noteCount } = useVault()
-const { openVault, refreshVault, openNote, newNote, openSettings } = useNoteActions()
+const { openVault, refreshVault, openNote, newNote, newFolder, openSettings } = useNoteActions()
 const { isMobile, open, openMobile, setOpen, setOpenMobile } = useSidebar()
+const tabsStore = useTabsStore()
 
 const confirmDialog = useDialogStore()
 const renameDialog = useRenameDialogStore()
@@ -55,6 +58,14 @@ function runAndDismiss(action: () => void | Promise<void>) {
 function onOpen(entry: FileEntry) {
   dismissMobileSidebar()
   void openNote(entry)
+}
+
+function onEntryRenamed(payload: RenameResult) {
+  tabsStore.remapTabPath(payload.oldPath, payload.newPath)
+}
+
+function onEntryDeleted(entry: FileEntry) {
+  void tabsStore.closeTabsUnder(entry.path)
 }
 
 watch(
@@ -123,7 +134,13 @@ watch(
         </UiSidebarGroupLabel>
 
         <UiSidebarGroupContent>
-          <AppFileTree v-if="filteredTree.length" :entries="filteredTree" @open="onOpen" />
+          <AppFileTree
+            v-if="filteredTree.length"
+            :entries="filteredTree"
+            @open="onOpen"
+            @rename="onEntryRenamed"
+            @delete="onEntryDeleted"
+          />
 
           <div v-else-if="loading" class="space-y-2 px-2 py-1 group-data-[collapsible=icon]:hidden">
             <div
@@ -157,6 +174,12 @@ watch(
           <UiSidebarMenuButton tooltip="New note" @click="runAndDismiss(newNote)">
             <Icon name="lucide:plus" />
             <span>New note</span>
+          </UiSidebarMenuButton>
+        </UiSidebarMenuItem>
+        <UiSidebarMenuItem>
+          <UiSidebarMenuButton tooltip="New folder" @click="runAndDismiss(() => newFolder())">
+            <Icon name="lucide:folder-plus" />
+            <span>New folder</span>
           </UiSidebarMenuButton>
         </UiSidebarMenuItem>
         <UiSidebarMenuItem>

@@ -312,6 +312,53 @@ export const useTabsStore = defineStore("tabs", () => {
     if (previous) setActiveTab(previous.id)
   }
 
+  function normalizePath(path: string): string {
+    return path.replaceAll("\\", "/")
+  }
+
+  function matchesPath(tabId: string, path: string): boolean {
+    const id = normalizePath(tabId)
+    const target = normalizePath(path)
+    return id === target || id.startsWith(`${target}/`)
+  }
+
+  function remapTabPath(oldPath: string, newPath: string) {
+    const from = normalizePath(oldPath)
+    const to = normalizePath(newPath)
+
+    for (const tab of tabs.value) {
+      if (!matchesPath(tab.id, from)) continue
+
+      const nextId = `${to}${normalizePath(tab.id).slice(from.length)}`
+      const handler = saveHandlers.get(tab.id)
+      if (handler) {
+        saveHandlers.delete(tab.id)
+        saveHandlers.set(nextId, handler)
+      }
+
+      tab.id = nextId
+      if (tab.props && typeof tab.props.filePath === "string") {
+        tab.props.filePath = nextId
+      }
+      tab.subtitle = nextId.split("/").filter(Boolean).join(" / ")
+    }
+
+    if (activeTabId.value && matchesPath(activeTabId.value, from)) {
+      activeTabId.value = `${to}${normalizePath(activeTabId.value).slice(from.length)}`
+    }
+
+    syncUrlQuery()
+    persistToStorage()
+  }
+
+  async function closeTabsUnder(path: string) {
+    const affected = tabs.value.filter((tab) => matchesPath(tab.id, path)).map((tab) => tab.id)
+
+    for (const id of affected) {
+      await closeTab(id, true)
+    }
+  }
+
   watch(
     () => route.query.tab,
     (queryTab) => {
@@ -342,5 +389,7 @@ export const useTabsStore = defineStore("tabs", () => {
     saveActiveTab,
     nextTab,
     prevTab,
+    remapTabPath,
+    closeTabsUnder,
   }
 })

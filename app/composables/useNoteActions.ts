@@ -195,6 +195,47 @@ export function useNoteActions() {
     }
   }
 
+  async function newFolder(parentPath?: string) {
+    if (!vault.vaultPath.value) {
+      await openVault()
+      if (!vault.vaultPath.value) return
+    }
+
+    const picked = await dialog.openWith({
+      placeholder: "Type a folder name...",
+      emptyText: "Type a name, then select it to create the folder.",
+      onSearch(rawQuery) {
+        const name = rawQuery.trim()
+        if (!name) return []
+
+        return [
+          {
+            id: `create-folder:${name}`,
+            title: name,
+            subtitle: parentPath ? `Create inside ${parentPath}` : "Create at vault root",
+            group: "New",
+            icon: "lucide:folder-plus",
+            meta: { action: "create", name },
+          },
+        ]
+      },
+    })
+
+    const name = String(picked?.meta?.name ?? "").trim()
+    if (!picked?.meta || !name) return
+
+    if (/[\\/]/.test(name) || name === "." || name === "..") {
+      toast.error("Folder name cannot contain slashes.")
+      return
+    }
+
+    try {
+      await vault.createFolder(parentPath ? `${parentPath}/${name}` : name)
+    } catch (cause) {
+      toast.error(errorMessage(cause))
+    }
+  }
+
   async function saveActiveNote() {
     if (tabsStore.activeTab?.componentKey !== "note") return
 
@@ -259,6 +300,7 @@ export function useNoteActions() {
     refreshVault,
     openNote,
     newNote,
+    newFolder,
     saveActiveNote,
     closeActiveTab,
     nextTab,

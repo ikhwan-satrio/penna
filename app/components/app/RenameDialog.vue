@@ -36,9 +36,11 @@ async function handleSubmit() {
   <UiDialog v-model:open="openModel">
     <UiDialogContent class="sm:max-w-md">
       <UiDialogHeader>
-        <UiDialogTitle>Rename File</UiDialogTitle>
+        <UiDialogTitle>
+          {{ renameDialog.target?.is_dir ? "Rename Folder" : "Rename File" }}
+        </UiDialogTitle>
         <UiDialogDescription>
-          Masukkan nama baru untuk
+          Enter a new name for
           <span class="font-medium">{{ renameDialog.target?.name }}</span>.
         </UiDialogDescription>
       </UiDialogHeader>
@@ -46,7 +48,7 @@ async function handleSubmit() {
       <form class="space-y-3" @submit.prevent="handleSubmit">
         <UiInput
           v-model="renameDialog.input"
-          placeholder="Nama catatan..."
+          :placeholder="renameDialog.target?.is_dir ? 'Folder name...' : 'Note name...'"
           :disabled="renameDialog.isSubmitting"
           autofocus
           @input="renameDialog.clearError()"
@@ -63,10 +65,10 @@ async function handleSubmit() {
             :disabled="renameDialog.isSubmitting"
             @click="renameDialog.close()"
           >
-            Batal
+            Cancel
           </UiButton>
           <UiButton type="submit" :disabled="renameDialog.isSubmitting">
-            {{ renameDialog.isSubmitting ? "Menyimpan..." : "Simpan" }}
+            {{ renameDialog.isSubmitting ? "Saving..." : "Save" }}
           </UiButton>
         </UiDialogFooter>
       </form>

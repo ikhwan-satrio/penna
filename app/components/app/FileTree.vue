@@ -17,6 +17,7 @@ const tabsStore = useTabsStore()
 const dialogStore = useDialogStore()
 const renameDialog = useRenameDialogStore()
 const { refresh } = useVault()
+const { newFolder } = useNoteActions()
 const collapsed = ref<Set<string>>(new Set())
 
 interface FlatEntry {
@@ -65,11 +66,17 @@ function handleOpenRename(entry: FileEntry) {
   })
 }
 
+async function handleNewFolder(entry: FileEntry) {
+  await newFolder(entry.path)
+}
+
 async function handleDelete(entry: FileEntry) {
   const confirmed = await dialogStore.open(
-    `Delete "${entry.name}"? This action cannot be undone.`,
+    entry.is_dir
+      ? `Delete "${entry.name}" and everything inside it? This action cannot be undone.`
+      : `Delete "${entry.name}"? This action cannot be undone.`,
     {
-      title: "Delete File",
+      title: entry.is_dir ? "Delete Folder" : "Delete File",
       confirmText: "Delete",
       cancelText: "Cancel",
       variant: "destructive",
@@ -88,24 +95,26 @@ async function handleDelete(entry: FileEntry) {
 <template>
   <UiSidebarMenu>
     <UiSidebarMenuItem v-for="row in rows" :key="row.entry.path">
-      <UiSidebarMenuButton
-        v-if="row.entry.is_dir"
-        :tooltip="row.entry.name"
-        @click="toggleFolder(row.entry)"
-      >
-        <span class="shrink-0" :style="{ width: `${row.depth * 12}px` }" />
-        <Icon
-          name="lucide:chevron-right"
-          class="size-4 shrink-0 transition-transform"
-          :class="{ 'rotate-90': isExpanded(row.entry) }"
-        />
-        <Icon v-if="isExpanded(row.entry)" name="lucide:folder-open" class="size-4 shrink-0" />
-        <Icon v-else name="lucide:folder" class="size-4 shrink-0" />
-        <span class="truncate">{{ row.entry.name }}</span>
-      </UiSidebarMenuButton>
-
-      <div v-else class="group/item flex w-full items-center gap-1">
+      <div class="group/item flex w-full items-center gap-1">
         <UiSidebarMenuButton
+          v-if="row.entry.is_dir"
+          class="min-w-0 flex-1"
+          :tooltip="row.entry.name"
+          @click="toggleFolder(row.entry)"
+        >
+          <span class="shrink-0" :style="{ width: `${row.depth * 12}px` }" />
+          <Icon
+            name="lucide:chevron-right"
+            class="size-4 shrink-0 transition-transform"
+            :class="{ 'rotate-90': isExpanded(row.entry) }"
+          />
+          <Icon v-if="isExpanded(row.entry)" name="lucide:folder-open" class="size-4 shrink-0" />
+          <Icon v-else name="lucide:folder" class="size-4 shrink-0" />
+          <span class="truncate">{{ row.entry.name }}</span>
+        </UiSidebarMenuButton>
+
+        <UiSidebarMenuButton
+          v-else
           class="min-w-0 flex-1"
           :is-active="tabsStore.activeTabId === row.entry.path"
           :tooltip="row.entry.name"
@@ -129,6 +138,11 @@ async function handleDelete(entry: FileEntry) {
           </UiDropdownMenuTrigger>
 
           <UiDropdownMenuContent align="end" class="w-40">
+            <UiDropdownMenuItem v-if="row.entry.is_dir" @select="handleNewFolder(row.entry)">
+              <Icon name="lucide:folder-plus" class="mr-2 size-3.5" />
+              <span>New folder</span>
+            </UiDropdownMenuItem>
+
             <UiDropdownMenuItem @select="handleOpenRename(row.entry)">
               <Icon name="lucide:pencil" class="mr-2 size-3.5" />
               <span>Rename</span>
