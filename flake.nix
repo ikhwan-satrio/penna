@@ -17,13 +17,13 @@
       let
         pkgs = nixpkgs.legacyPackages.${system};
 
-        version = "1.5.7";
+        version = "1.5.8";
         debFileName = "penna-${version}-linux-x86_64.deb";
 
-        releaseHash = "sha256-fwC3HRqQ5Ne11iw3qDw11jgbqJ2UiW9KK6k7HHdWOCI=";
+        releaseHash = "sha256-yNb0IaNTKwRpLNRp0yfIJSStTGu0rsXa93UVEn8agWc=";
 
         src = pkgs.fetchurl {
-          url = "https://github.com/ikhwan-satrio/penna/releases/download/v1.5.7/penna_1.5.7_amd64.deb";
+          url = "https://github.com/ikhwan-satrio/penna/releases/download/v1.5.8/penna_1.5.8_amd64.deb";
           hash = releaseHash;
         };
       in
