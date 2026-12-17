@@ -41,16 +41,16 @@ onUnmounted(() => unlistenResize?.())
 <template>
   <header
     data-tauri-drag-region
-    class="bg-background/95 flex h-10 w-full shrink-0 items-center gap-2 border-b px-2 backdrop-blur select-none"
+    class="bg-background/95 flex h-11 w-full shrink-0 items-center gap-2 border-b px-2 backdrop-blur select-none"
   >
-    <UiSidebarTrigger class="shrink-0" />
+    <UiSidebarTrigger class="size-11 shrink-0" />
 
     <div data-tauri-drag-region class="flex min-w-0 flex-1 items-center gap-2">
       <Icon name="lucide:feather" class="text-primary size-4 shrink-0" />
       <span class="text-sm font-semibold tracking-tight">penna</span>
 
       <template v-if="activeTab">
-        <span class="text-muted-foreground/50 text-sm">/</span>
+        <span class="text-muted-foreground text-sm">/</span>
         <span
           class="text-muted-foreground max-w-[40vw] truncate text-sm"
           :title="activeTab.subtitle ?? activeTab.title"
@@ -59,7 +59,7 @@ onUnmounted(() => unlistenResize?.())
         </span>
         <span
           v-if="isDirty"
-          class="size-1.5 shrink-0 rounded-full bg-amber-500"
+          class="size-1.5 shrink-0 rounded-full bg-amber-600"
           title="Unsaved changes"
         />
       </template>
@@ -69,6 +69,7 @@ onUnmounted(() => unlistenResize?.())
       <UiButton
         variant="ghost"
         size="icon-sm"
+        class="size-11"
         title="Command palette (Ctrl/Cmd+K)"
         aria-label="Open command palette"
         @click="openCommandPalette()"
@@ -80,6 +81,7 @@ onUnmounted(() => unlistenResize?.())
         v-if="isNoteTab"
         variant="ghost"
         size="icon-sm"
+        class="size-11"
         title="Save note (Ctrl/Cmd+S)"
         aria-label="Save note"
         :disabled="!isDirty || isSaving"
@@ -91,6 +93,7 @@ onUnmounted(() => unlistenResize?.())
       <UiButton
         variant="ghost"
         size="icon-sm"
+        class="size-11"
         :title="isDark ? 'Switch to light mode' : 'Switch to dark mode'"
         :aria-label="isDark ? 'Switch to light mode' : 'Switch to dark mode'"
         @click="toggleTheme"
@@ -106,7 +109,7 @@ onUnmounted(() => unlistenResize?.())
           type="button"
           title="Minimize"
           aria-label="Minimize"
-          class="text-muted-foreground hover:bg-accent hover:text-accent-foreground inline-flex size-8 items-center justify-center rounded-md transition-colors"
+          class="text-muted-foreground hover:bg-accent hover:text-accent-foreground inline-flex size-11 items-center justify-center rounded-md transition-colors"
           @click="minimize"
         >
           <Icon name="lucide:minus" class="size-4" />
@@ -116,7 +119,7 @@ onUnmounted(() => unlistenResize?.())
           type="button"
           :title="maximized ? 'Restore' : 'Maximize'"
           :aria-label="maximized ? 'Restore' : 'Maximize'"
-          class="text-muted-foreground hover:bg-accent hover:text-accent-foreground inline-flex size-8 items-center justify-center rounded-md transition-colors"
+          class="text-muted-foreground hover:bg-accent hover:text-accent-foreground inline-flex size-11 items-center justify-center rounded-md transition-colors"
           @click="toggleMaximize"
         >
           <Icon v-if="maximized" name="lucide:minimize-2" class="size-4" />
@@ -127,7 +130,7 @@ onUnmounted(() => unlistenResize?.())
           type="button"
           title="Close"
           aria-label="Close"
-          class="text-muted-foreground hover:bg-destructive inline-flex size-8 items-center justify-center rounded-md transition-colors hover:text-white"
+          class="text-muted-foreground hover:bg-destructive inline-flex size-11 items-center justify-center rounded-md transition-colors hover:text-white"
           @click="close"
         >
           <Icon name="lucide:x" class="size-4" />

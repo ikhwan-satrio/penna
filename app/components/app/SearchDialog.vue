@@ -83,7 +83,7 @@ function onKeydown(event: KeyboardEvent) {
           v-model="query"
           type="text"
           :placeholder="searchDialogStore.placeholder"
-          class="h-12 w-full bg-transparent text-sm outline-none placeholder:text-muted-foreground"
+          class="h-12 w-full bg-transparent text-sm placeholder:text-muted-foreground focus-visible:outline-2 focus-visible:outline-ring"
           @keydown="onKeydown"
         />
 

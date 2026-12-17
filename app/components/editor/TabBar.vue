@@ -54,6 +54,43 @@ function closeAllTabsFromMenu() {
   void tabsStore.closeAllTabs()
 }
 
+const rovingTabId = computed(() => tabsStore.activeTabId ?? tabsStore.tabs[0]?.id)
+
+function onTabKeydown(event: KeyboardEvent, tabId: string) {
+  const { key } = event
+
+  if (key === "Enter" || key === " ") {
+    event.preventDefault()
+    tabsStore.setActiveTab(tabId)
+    return
+  }
+
+  if (key !== "ArrowLeft" && key !== "ArrowRight" && key !== "Home" && key !== "End") return
+
+  event.preventDefault()
+
+  const tabs = tabsStore.tabs
+  const index = tabs.findIndex((tab) => tab.id === tabId)
+  if (index < 0) return
+
+  let nextIndex = index
+  if (key === "Home") nextIndex = 0
+  else if (key === "End") nextIndex = tabs.length - 1
+  else if (key === "ArrowLeft") nextIndex = (index - 1 + tabs.length) % tabs.length
+  else nextIndex = (index + 1) % tabs.length
+
+  const next = tabs[nextIndex]
+  if (!next) return
+
+  tabsStore.setActiveTab(next.id)
+
+  const parent = (event.currentTarget as HTMLElement).parentElement
+  void nextTick(() => {
+    const el = parent?.children[nextIndex] as HTMLElement | undefined
+    el?.focus()
+  })
+}
+
 onMounted(() => {
   window.addEventListener("click", closeContextMenu)
 })
@@ -66,7 +103,7 @@ onUnmounted(() => {
 <template>
   <div class="relative shrink-0">
     <div
-      class="bg-muted/30 flex h-10 items-center overflow-x-auto border-b select-none [scrollbar-width:none] [&::-webkit-scrollbar]:hidden"
+      class="bg-muted/30 flex h-11 items-center overflow-x-auto border-b select-none [scrollbar-width:none] [&::-webkit-scrollbar]:hidden"
       role="tablist"
     >
       <div
@@ -74,13 +111,15 @@ onUnmounted(() => {
         :key="tab.id"
         role="tab"
         :aria-selected="tab.id === tabsStore.activeTabId"
-        class="group/tab relative flex h-full min-w-[132px] max-w-[220px] shrink-0 cursor-pointer items-center justify-between gap-2 border-r px-3 text-xs transition-colors"
+        :tabindex="tab.id === rovingTabId ? 0 : -1"
+        class="group/tab relative flex h-full min-w-[176px] max-w-[220px] shrink-0 cursor-pointer items-center justify-between gap-2 border-r px-3 text-xs transition-colors"
         :class="
           tab.id === tabsStore.activeTabId
             ? 'bg-background text-foreground border-t-primary border-t-2'
             : 'text-muted-foreground hover:bg-accent/60 hover:text-foreground'
         "
         @click="tabsStore.setActiveTab(tab.id)"
+        @keydown="onTabKeydown($event, tab.id)"
         @auxclick="onAuxClick($event, tab.id)"
         @contextmenu="onContextMenu($event, tab.id)"
       >
@@ -94,20 +133,16 @@ onUnmounted(() => {
           :aria-label="
             tab.isDirty ? `${tab.title} has unsaved changes, close tab` : `Close ${tab.title}`
           "
-          class="hover:bg-accent relative flex size-5 shrink-0 items-center justify-center rounded transition-colors"
+          class="hover:bg-accent relative flex size-11 shrink-0 items-center justify-center rounded transition-colors"
           @click="onCloseClick($event, tab.id)"
         >
           <span
             v-if="tab.isDirty"
-            class="size-2 rounded-full bg-amber-500 transition-opacity group-hover/tab:opacity-0"
+            class="size-2 rounded-full bg-amber-600 transition-opacity group-hover/tab:opacity-0"
           />
           <span
             class="absolute text-sm leading-none transition-opacity"
-            :class="
-              tab.isDirty
-                ? 'opacity-0 group-hover/tab:opacity-100'
-                : 'opacity-60 group-hover/tab:opacity-100'
-            "
+            :class="tab.isDirty ? 'opacity-0 group-hover/tab:opacity-100' : 'opacity-100'"
           >
             ×
           </span>
