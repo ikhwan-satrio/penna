@@ -68,6 +68,10 @@ function onEntryDeleted(entry: FileEntry) {
   void tabsStore.closeTabsUnder(entry.path)
 }
 
+function onNewNote(parentPath: string) {
+  runAndDismiss(() => newNote(parentPath))
+}
+
 watch(
   () => confirmDialog.isOpen || renameDialog.isOpen || searchDialog.isOpen,
   (anyOpen) => {
@@ -112,7 +116,7 @@ watch(
           <UiInput
             v-model="search"
             placeholder="Search notes..."
-            class="h-8 pl-8"
+            class="h-11 pl-8"
             :disabled="!vaultPath"
           />
         </div>
@@ -122,12 +126,12 @@ watch(
     <UiSidebarSeparator />
 
     <UiSidebarContent>
-      <UiSidebarGroup>
+      <UiSidebarGroup class="group-data-[collapsible=icon]:hidden">
         <UiSidebarGroupLabel class="justify-between">
           <span>Notes</span>
           <span
             v-if="vaultPath"
-            class="text-muted-foreground/80 font-normal tabular-nums group-data-[collapsible=icon]:hidden"
+            class="text-muted-foreground font-normal tabular-nums group-data-[collapsible=icon]:hidden"
           >
             {{ noteCount }}
           </span>
@@ -140,6 +144,7 @@ watch(
             @open="onOpen"
             @rename="onEntryRenamed"
             @delete="onEntryDeleted"
+            @new-note="onNewNote"
           />
 
           <div v-else-if="loading" class="space-y-2 px-2 py-1 group-data-[collapsible=icon]:hidden">
@@ -171,37 +176,46 @@ watch(
     <UiSidebarFooter>
       <UiSidebarMenu>
         <UiSidebarMenuItem>
-          <UiSidebarMenuButton tooltip="New note" @click="runAndDismiss(newNote)">
-            <Icon name="lucide:plus" />
-            <span>New note</span>
-          </UiSidebarMenuButton>
-        </UiSidebarMenuItem>
-        <UiSidebarMenuItem>
-          <UiSidebarMenuButton tooltip="New folder" @click="runAndDismiss(() => newFolder())">
-            <Icon name="lucide:folder-plus" />
-            <span>New folder</span>
-          </UiSidebarMenuButton>
-        </UiSidebarMenuItem>
-        <UiSidebarMenuItem>
-          <UiSidebarMenuButton tooltip="Open vault" @click="runAndDismiss(openVault)">
-            <Icon name="lucide:folder-open" />
-            <span>Open vault</span>
+          <UiSidebarMenuButton
+            class="h-11"
+            tooltip="New note"
+            @click="runAndDismiss(() => newNote())"
+          >
+            <Icon name="lucide:plus" class="size-4" />
+            <span class="group-data-[collapsible=icon]:hidden">New note</span>
           </UiSidebarMenuButton>
         </UiSidebarMenuItem>
         <UiSidebarMenuItem>
           <UiSidebarMenuButton
+            class="h-11"
+            tooltip="New folder"
+            @click="runAndDismiss(() => newFolder())"
+          >
+            <Icon name="lucide:folder-plus" class="size-4" />
+            <span class="group-data-[collapsible=icon]:hidden">New folder</span>
+          </UiSidebarMenuButton>
+        </UiSidebarMenuItem>
+        <UiSidebarMenuItem>
+          <UiSidebarMenuButton class="h-11" tooltip="Open vault" @click="runAndDismiss(openVault)">
+            <Icon name="lucide:folder-open" class="size-4" />
+            <span class="group-data-[collapsible=icon]:hidden">Open vault</span>
+          </UiSidebarMenuButton>
+        </UiSidebarMenuItem>
+        <UiSidebarMenuItem>
+          <UiSidebarMenuButton
+            class="h-11"
             tooltip="Refresh vault"
             :disabled="!vaultPath || loading"
             @click="refreshVault"
           >
-            <Icon name="lucide:refresh-cw" :class="{ 'animate-spin': loading }" />
-            <span>Refresh</span>
+            <Icon name="lucide:refresh-cw" class="size-4" :class="{ 'animate-spin': loading }" />
+            <span class="group-data-[collapsible=icon]:hidden">Refresh</span>
           </UiSidebarMenuButton>
         </UiSidebarMenuItem>
         <UiSidebarMenuItem>
-          <UiSidebarMenuButton tooltip="Settings" @click="runAndDismiss(openSettings)">
-            <Icon name="lucide:settings" />
-            <span>Settings</span>
+          <UiSidebarMenuButton class="h-11" tooltip="Settings" @click="runAndDismiss(openSettings)">
+            <Icon name="lucide:settings" class="size-4" />
+            <span class="group-data-[collapsible=icon]:hidden">Settings</span>
           </UiSidebarMenuButton>
         </UiSidebarMenuItem>
       </UiSidebarMenu>
