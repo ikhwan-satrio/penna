@@ -51,11 +51,25 @@ pub fn build_file_tree(dir: &PathBuf, base: &PathBuf) -> Vec<FileEntry> {
     entries
 }
 
+fn resolve_in_vault(vault: &str, relative: &str) -> Result<PathBuf, String> {
+    let rel = relative.trim();
+    if rel.is_empty() {
+        return Err("Path cannot be empty".into());
+    }
+
+    let path = Path::new(rel);
+    if path.is_absolute() || path.components().any(|c| matches!(c, Component::ParentDir)) {
+        return Err("Invalid path".into());
+    }
+
+    Ok(PathBuf::from(vault).join(path))
+}
+
 #[tauri::command]
 pub fn read_file(app: tauri::AppHandle, relative_path: String) -> Result<String, String> {
     let config = load_config(&app);
     let vault = config.vault_path.ok_or("Vault path not set")?;
-    let path = PathBuf::from(&vault).join(&relative_path);
+    let path = resolve_in_vault(&vault, &relative_path)?;
     fs::read_to_string(&path).map_err(|e| e.to_string())
 }
 
@@ -67,7 +81,7 @@ pub fn write_file(
 ) -> Result<(), String> {
     let config = load_config(&app);
     let vault = config.vault_path.ok_or("Vault path not set")?;
-    let path = PathBuf::from(&vault).join(&relative_path);
+    let path = resolve_in_vault(&vault, &relative_path)?;
     if let Some(parent) = path.parent() {
         fs::create_dir_all(parent).map_err(|e| e.to_string())?;
     }
@@ -78,7 +92,7 @@ pub fn write_file(
 pub fn create_file(app: tauri::AppHandle, relative_path: String) -> Result<(), String> {
     let config = load_config(&app);
     let vault = config.vault_path.ok_or("Vault path not set")?;
-    let path = PathBuf::from(&vault).join(&relative_path);
+    let path = resolve_in_vault(&vault, &relative_path)?;
     if path.exists() {
         return Err("File already exists".into());
     }
@@ -92,17 +106,7 @@ pub fn create_file(app: tauri::AppHandle, relative_path: String) -> Result<(), S
 pub fn create_folder(app: tauri::AppHandle, relative_path: String) -> Result<(), String> {
     let config = load_config(&app);
     let vault = config.vault_path.ok_or("Vault path not set")?;
-    let relative = relative_path.trim();
-    if relative.is_empty() {
-        return Err("Folder name cannot be empty".into());
-    }
-
-    let rel = Path::new(relative);
-    if rel.is_absolute() || rel.components().any(|c| matches!(c, Component::ParentDir)) {
-        return Err("Invalid folder path".into());
-    }
-
-    let path = PathBuf::from(&vault).join(rel);
+    let path = resolve_in_vault(&vault, &relative_path)?;
     if path.exists() {
         return Err("A file or folder with that name already exists".into());
     }
@@ -113,7 +117,7 @@ pub fn create_folder(app: tauri::AppHandle, relative_path: String) -> Result<(),
 pub fn delete_file(app: tauri::AppHandle, relative_path: String) -> Result<(), String> {
     let config = load_config(&app);
     let vault = config.vault_path.ok_or("Vault path not set")?;
-    let path = PathBuf::from(&vault).join(&relative_path);
+    let path = resolve_in_vault(&vault, &relative_path)?;
     if path.is_dir() {
         fs::remove_dir_all(&path).map_err(|e| e.to_string())
     } else {
@@ -129,10 +133,33 @@ pub fn rename_file(
 ) -> Result<(), String> {
     let config = load_config(&app);
     let vault = config.vault_path.ok_or("Vault path not set")?;
-    let old = PathBuf::from(&vault).join(&old_path);
-    let new = PathBuf::from(&vault).join(&new_path);
+    let old = resolve_in_vault(&vault, &old_path)?;
+    let new = resolve_in_vault(&vault, &new_path)?;
     if new.exists() {
         return Err("Target already exists".into());
+    }
+    fs::rename(&old, &new).map_err(|e| e.to_string())
+}
+
+#[tauri::command]
+pub fn move_file(app: tauri::AppHandle, old_path: String, new_path: String) -> Result<(), String> {
+    let config = load_config(&app);
+    let vault = config.vault_path.ok_or("Vault path not set")?;
+    let old = resolve_in_vault(&vault, &old_path)?;
+    let new = resolve_in_vault(&vault, &new_path)?;
+
+    if !old.exists() {
+        return Err("Source does not exist".into());
+    }
+    if new.exists() {
+        return Err("Target already exists".into());
+    }
+    if old.is_dir() && new.starts_with(&old) {
+        return Err("Cannot move a folder into itself".into());
+    }
+
+    if let Some(parent) = new.parent() {
+        fs::create_dir_all(parent).map_err(|e| e.to_string())?;
     }
     fs::rename(&old, &new).map_err(|e| e.to_string())
 }

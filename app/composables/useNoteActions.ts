@@ -12,13 +12,26 @@ function errorMessage(cause: unknown): string {
 }
 
 function subtitleFor(path: string): string {
-  return path.replaceAll("\\", "/").split("/").filter(Boolean).join(" / ")
+  return normalizePath(path).split("/").filter(Boolean).join(" / ")
+}
+
+function normalizePath(path: string): string {
+  return path.replaceAll("\\", "/")
 }
 
 function flattenFileEntries(entries: FileEntry[]): FileEntry[] {
   return entries.flatMap((entry) =>
     entry.is_dir ? flattenFileEntries(entry.children ?? []) : [entry],
   )
+}
+
+function collectFolderPaths(entries: FileEntry[], acc: string[] = []): string[] {
+  for (const entry of entries) {
+    if (!entry.is_dir) continue
+    acc.push(entry.path)
+    collectFolderPaths(entry.children ?? [], acc)
+  }
+  return acc
 }
 
 export function useNoteActions() {
@@ -180,16 +193,73 @@ export function useNoteActions() {
     toast.success("Vault refreshed")
   }
 
-  async function newNote() {
+  async function newNote(parentPath?: string) {
     if (!vault.vaultPath.value) {
       await openVault()
       if (!vault.vaultPath.value) return
     }
 
     try {
-      const entry = await vault.createNote("Untitled")
+      const entry = await vault.createNote("Untitled", "", parentPath)
       await openNote(entry)
-      toast.success(`Created ${entry.name}`)
+      toast.success(`Created ${entry.path}`)
+    } catch (cause) {
+      toast.error(errorMessage(cause))
+    }
+  }
+
+  async function moveEntry(entry: FileEntry) {
+    if (!vault.vaultPath.value) return
+
+    const source = normalizePath(entry.path)
+    const selfPrefix = entry.is_dir ? `${source}/` : ""
+    const folders = collectFolderPaths(vault.fileTree.value)
+
+    const picked = await dialog.openWith({
+      placeholder: "Type a destination folder...",
+      emptyText: "No matching folder.",
+      onSearch(rawQuery) {
+        const needle = rawQuery.trim().toLowerCase()
+        const items: SearchItem[] = [
+          {
+            id: "",
+            title: "Vault root",
+            subtitle: vault.vaultPath.value ?? "",
+            group: "Destination",
+            icon: "lucide:folder",
+            meta: { dest: "" },
+          },
+        ]
+
+        for (const folder of folders) {
+          const path = normalizePath(folder)
+          if (selfPrefix && (path === source || path.startsWith(selfPrefix))) continue
+          if (needle && !path.toLowerCase().includes(needle)) continue
+
+          items.push({
+            id: path,
+            title: path.split("/").filter(Boolean).pop() ?? path,
+            subtitle: path,
+            group: "Folder",
+            icon: "lucide:folder",
+            meta: { dest: path },
+          })
+        }
+
+        return items
+      },
+    })
+
+    if (!picked) return
+
+    const dest = String(picked.meta?.dest ?? "")
+    const newPath = dest ? `${dest}/${entry.name}` : entry.name
+    if (newPath === entry.path) return
+
+    try {
+      await vault.moveEntry(entry.path, newPath)
+      tabsStore.remapTabPath(entry.path, newPath)
+      toast.success(`Moved ${entry.name} to ${dest || "vault root"}`)
     } catch (cause) {
       toast.error(errorMessage(cause))
     }
@@ -301,6 +371,7 @@ export function useNoteActions() {
     openNote,
     newNote,
     newFolder,
+    moveEntry,
     saveActiveNote,
     closeActiveTab,
     nextTab,

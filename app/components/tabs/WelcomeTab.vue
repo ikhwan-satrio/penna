@@ -40,7 +40,7 @@ const shortcuts = computed(() =>
       </div>
 
       <div class="flex flex-wrap items-center justify-center gap-2">
-        <UiButton @click="newNote">
+        <UiButton @click="() => newNote()">
           <Icon name="lucide:file-plus" class="size-4" />
           New note
         </UiButton>

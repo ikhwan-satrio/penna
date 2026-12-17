@@ -20,15 +20,14 @@ function baseName(path: string): string {
   return path.split(/[\\/]/).filter(Boolean).pop() ?? path
 }
 
-function findFile(entries: FileEntry[], path: string): FileEntry | null {
+function findEntry(entries: FileEntry[], path: string): FileEntry | null {
   for (const entry of entries) {
-    if (entry.is_dir) {
-      const match = findFile(entry.children ?? [], path)
-      if (match) return match
-      continue
-    }
-
     if (entry.path === path) return entry
+
+    if (entry.is_dir) {
+      const match = findEntry(entry.children ?? [], path)
+      if (match) return match
+    }
   }
 
   return null
@@ -167,10 +166,15 @@ export function useVault() {
     await invokeTauri("write_file", { relativePath: path, content })
   }
 
-  function uniqueNoteName(baseName: string): string {
+  function uniqueNoteName(baseName: string, parentPath = ""): string {
     const sanitized = baseName.trim().replace(/[\\/:*?"<>|]/g, "-") || "Untitled"
     const stem = sanitized.replace(/\.md$/i, "")
-    const existing = new Set(flattenFiles(fileTree.value).map((entry) => entry.name.toLowerCase()))
+    const siblings = parentPath
+      ? (findEntry(fileTree.value, parentPath)?.children ?? [])
+      : fileTree.value
+    const existing = new Set(
+      siblings.filter((entry) => !entry.is_dir).map((entry) => entry.name.toLowerCase()),
+    )
 
     let candidate = `${stem}.md`
     let index = 2
@@ -183,18 +187,23 @@ export function useVault() {
     return candidate
   }
 
-  async function createNote(baseName = "Untitled", initialContent = ""): Promise<FileEntry> {
+  async function createNote(
+    baseName = "Untitled",
+    initialContent = "",
+    parentPath = "",
+  ): Promise<FileEntry> {
     assertDesktop()
     if (!vaultPath.value) throw new Error("Open a vault first.")
 
-    const name = uniqueNoteName(baseName)
-    await writeNote(name, initialContent)
+    const name = uniqueNoteName(baseName, parentPath)
+    const relativePath = parentPath ? `${parentPath}/${name}` : name
+    await writeNote(relativePath, initialContent)
     await refresh()
 
     return (
-      findFile(fileTree.value, name) ?? {
+      findEntry(fileTree.value, relativePath) ?? {
         name,
-        path: name,
+        path: relativePath,
         is_dir: false,
       }
     )
@@ -203,6 +212,12 @@ export function useVault() {
   async function createFolder(relativePath: string): Promise<void> {
     assertDesktop()
     await invokeTauri("create_folder", { relativePath })
+    await refresh()
+  }
+
+  async function moveEntry(oldPath: string, newPath: string): Promise<void> {
+    assertDesktop()
+    await invokeTauri("move_file", { oldPath, newPath })
     await refresh()
   }
 
@@ -220,5 +235,6 @@ export function useVault() {
     writeNote,
     createNote,
     createFolder,
+    moveEntry,
   }
 }

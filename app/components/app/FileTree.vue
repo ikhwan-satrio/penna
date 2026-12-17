@@ -11,13 +11,14 @@ const emit = defineEmits<{
   rename: [payload: { entry: FileEntry; oldPath: string; newPath: string }]
   delete: [entry: FileEntry]
   mutated: []
+  newNote: [parentPath: string]
 }>()
 
 const tabsStore = useTabsStore()
 const dialogStore = useDialogStore()
 const renameDialog = useRenameDialogStore()
 const { refresh } = useVault()
-const { newFolder } = useNoteActions()
+const { newFolder, moveEntry } = useNoteActions()
 const collapsed = ref<Set<string>>(new Set())
 
 interface FlatEntry {
@@ -70,6 +71,14 @@ async function handleNewFolder(entry: FileEntry) {
   await newFolder(entry.path)
 }
 
+function handleNewNote(entry: FileEntry) {
+  emit("newNote", entry.path)
+}
+
+async function handleMove(entry: FileEntry) {
+  await moveEntry(entry)
+}
+
 async function handleDelete(entry: FileEntry) {
   const confirmed = await dialogStore.open(
     entry.is_dir
@@ -98,7 +107,7 @@ async function handleDelete(entry: FileEntry) {
       <div class="group/item flex w-full items-center gap-1">
         <UiSidebarMenuButton
           v-if="row.entry.is_dir"
-          class="min-w-0 flex-1"
+          class="h-11 min-w-0 flex-1"
           :tooltip="row.entry.name"
           @click="toggleFolder(row.entry)"
         >
@@ -115,7 +124,7 @@ async function handleDelete(entry: FileEntry) {
 
         <UiSidebarMenuButton
           v-else
-          class="min-w-0 flex-1"
+          class="h-11 min-w-0 flex-1"
           :is-active="tabsStore.activeTabId === row.entry.path"
           :tooltip="row.entry.name"
           @click="emit('open', row.entry)"
@@ -129,7 +138,7 @@ async function handleDelete(entry: FileEntry) {
           <UiDropdownMenuTrigger as-child>
             <button
               type="button"
-              class="text-muted-foreground hover:bg-accent hover:text-foreground inline-flex h-6 w-6 shrink-0 items-center justify-center rounded-md opacity-75 transition-opacity group-hover/item:opacity-100"
+              class="text-muted-foreground hover:bg-accent hover:text-foreground inline-flex h-11 w-11 shrink-0 items-center justify-center rounded-md transition-colors"
               :aria-label="`Actions for ${row.entry.name}`"
               @click.stop
             >
@@ -137,7 +146,12 @@ async function handleDelete(entry: FileEntry) {
             </button>
           </UiDropdownMenuTrigger>
 
-          <UiDropdownMenuContent align="end" class="w-40">
+          <UiDropdownMenuContent align="end" class="w-44">
+            <UiDropdownMenuItem v-if="row.entry.is_dir" @select="handleNewNote(row.entry)">
+              <Icon name="lucide:file-plus" class="mr-2 size-3.5" />
+              <span>New note</span>
+            </UiDropdownMenuItem>
+
             <UiDropdownMenuItem v-if="row.entry.is_dir" @select="handleNewFolder(row.entry)">
               <Icon name="lucide:folder-plus" class="mr-2 size-3.5" />
               <span>New folder</span>
@@ -146,6 +160,11 @@ async function handleDelete(entry: FileEntry) {
             <UiDropdownMenuItem @select="handleOpenRename(row.entry)">
               <Icon name="lucide:pencil" class="mr-2 size-3.5" />
               <span>Rename</span>
+            </UiDropdownMenuItem>
+
+            <UiDropdownMenuItem @select="handleMove(row.entry)">
+              <Icon name="lucide:folder-input" class="mr-2 size-3.5" />
+              <span>Move to...</span>
             </UiDropdownMenuItem>
 
             <UiDropdownMenuSeparator />
